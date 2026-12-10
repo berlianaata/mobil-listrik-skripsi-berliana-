@@ -118,7 +118,7 @@ include __DIR__ . '/../includes/navbar.php';
 <!-- HERO REKOMENDASI TERBAIK -->
 <?php
   $ev1   = $evMap[$top1['nama']] ?? null;
-  $parts = explode(' ', $top1['nama'], 2);
+  $parts = pecahNamaKendaraan($top1['nama']);
 ?>
 <div class="card hero-card mb-4" style="background:var(--primary);padding:32px;border-radius:var(--radius)">
   <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
@@ -228,9 +228,8 @@ include __DIR__ . '/../includes/navbar.php';
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px">
       <?php foreach ($top3 as $r):
         $evX   = $evMap[$r['nama']] ?? null;
-        $parts2= explode(' ', $r['nama'], 2);
+        $parts2= pecahNamaKendaraan($r['nama']);
         $medals = [1=>'medal-1',2=>'medal-2',3=>'medal-3'];
-        $icons  = [1=>'',2=>'',3=>''];
         $colors = [1=>'var(--accent)',2=>'var(--border-strong)',3=>'var(--border-strong)'];
       ?>
       <div class="card" style="border:1px solid <?= $colors[$r['rank']] ?>;border-radius:var(--radius)">
@@ -306,16 +305,11 @@ include __DIR__ . '/../includes/navbar.php';
         </thead>
         <tbody>
           <?php foreach ($ranking as $r):
-            $parts3 = explode(' ', $r['nama'], 2);
+            $parts3 = pecahNamaKendaraan($r['nama']);
           ?>
           <tr <?= $r['rank'] == 1 ? 'style="background:#FFFBEB"' : ($r['rank'] <= 3 ? 'style="background:#F8FAFC"' : '') ?>>
             <td>
-              <?php
-                if ($r['rank'] == 1) echo '';
-                elseif ($r['rank'] == 2) echo '';
-                elseif ($r['rank'] == 3) echo '';
-                else echo '<strong>'.$r['rank'].'</strong>';
-              ?>
+              <strong><?= (int)$r['rank'] ?></strong>
             </td>
             <td style="font-weight:700;color:var(--primary);white-space:nowrap"><?= clean($parts3[0]) ?></td>
             <td style="font-size:0.82rem;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis"><?php $evR = $evMap[$r['nama']] ?? null; if ($evR): ?><a href="<?= APP_URL ?>/pages/detail.php?id=<?= (int)$evR['id'] ?>"><?= clean($parts3[1] ?? '') ?></a><?php else: ?><?= clean($parts3[1] ?? '') ?><?php endif; ?></td>

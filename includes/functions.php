@@ -229,6 +229,33 @@ function paramTeks(array $sumber, $kunci, $bawaan = '', $maks = 100) {
     return mb_substr(trim($nilai), 0, $maks);
 }
 
+// True bila teks mengandung karakter kontrol (baris baru, tab, NUL, dan sejenisnya).
+function adaKarakterKontrol($teks) {
+    return preg_match('/[\x00-\x1F\x7F]/', (string)$teks) === 1;
+}
+
+// Memisahkan nama alternatif ("Merek Model") menjadi [merek, model].
+// Merek yang terdiri dari beberapa kata (misalnya "Mercedes Benz") dikenali dari
+// daftar merek di database; bila tidak cocok, dipisah pada spasi pertama.
+function pecahNamaKendaraan($nama) {
+    static $merek = null;
+    $nama = (string)$nama;
+    if ($merek === null) {
+        $merek = [];
+        foreach (fetchAll("SELECT DISTINCT brand FROM kendaraan_ev WHERE brand LIKE '% %'") as $b) {
+            $merek[] = $b['brand'];
+        }
+        usort($merek, fn($a, $b) => strlen($b) <=> strlen($a));
+    }
+    foreach ($merek as $m) {
+        if (strncmp($nama, $m . ' ', strlen($m) + 1) === 0) {
+            return [$m, substr($nama, strlen($m) + 1)];
+        }
+    }
+    $p = explode(' ', $nama, 2);
+    return [$p[0], $p[1] ?? ''];
+}
+
 // Mengambil nilai teks apa adanya (tanpa trim dan tanpa dipotong), misalnya kata sandi.
 // Nilai yang bukan teks menjadi string kosong.
 function paramMentah(array $sumber, $kunci) {

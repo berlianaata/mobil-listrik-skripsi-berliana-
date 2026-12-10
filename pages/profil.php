@@ -17,8 +17,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_verify();
 // --- Update Nama ---
 if (paramTeks($_POST, 'action') === 'update_profil') {
     $nama = paramTeks($_POST, 'name', '', 1000);
-    if (mb_strlen($nama) < 2 || mb_strlen($nama) > 100) {
-        $errProfil = 'Nama harus 2 sampai 100 karakter.';
+    if (mb_strlen($nama) < 2 || mb_strlen($nama) > 100 || adaKarakterKontrol($nama)) {
+        $errProfil = 'Nama harus 2 sampai 100 karakter dan tidak boleh memuat karakter kontrol.';
     } else {
         executeQuery("UPDATE users SET nama = ? WHERE id = ?", [$nama, $userId], 'si');
         $_SESSION['user_name'] = $nama;

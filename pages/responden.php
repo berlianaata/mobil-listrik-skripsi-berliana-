@@ -63,8 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nilai[] = (float)$v;
         }
         $idEdit = $id;
-        if (mb_strlen($nama) > 100 || mb_strlen($jabatan) > 100) {
-            $errForm[] = 'Nama dan jabatan responden maksimal 100 karakter.';
+        if (mb_strlen($nama) > 100 || mb_strlen($jabatan) > 100 || adaKarakterKontrol($nama) || adaKarakterKontrol($jabatan)) {
+            $errForm[] = 'Nama dan jabatan responden maksimal 100 karakter dan tidak boleh memuat karakter kontrol.';
         }
         if ($nama === '') {
             $errForm[] = 'Nama responden wajib diisi.';

@@ -137,7 +137,6 @@ include __DIR__ . '/../includes/navbar.php';
       <div class="ranking-list">
         <?php foreach ($detail['ranking_data'] as $r):
           $medals  = [1=>'medal-1', 2=>'medal-2', 3=>'medal-3'];
-          $icons   = [1=>'', 2=>'', 3=>''];
           $classes = [1=>'r1', 2=>'r2', 3=>'r3'];
         ?>
         <div class="rank-card <?= $classes[$r['rank']] ?? '' ?>">
@@ -145,7 +144,7 @@ include __DIR__ . '/../includes/navbar.php';
             <?= (int)$r['rank'] ?>
           </div>
           <div class="rank-info">
-            <?php $p = explode(' ',$r['nama'],2); ?>
+            <?php $p = pecahNamaKendaraan($r['nama']); ?>
             <div class="rank-brand"><?= clean($p[0]) ?></div>
             <div class="rank-model"><?= clean($p[1] ?? '') ?></div>
             <div class="rank-specs">

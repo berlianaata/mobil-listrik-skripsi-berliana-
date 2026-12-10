@@ -110,7 +110,7 @@ include __DIR__ . '/../includes/navbar.php';
   <div class="stat-card orange">
     <div class="stat-icon orange"><?= icon('trophy') ?></div>
     <div class="stat-info">
-      <div class="value" style="font-size:0.9rem"><?= explode(' ', $hasil['terbaik']['nama'])[0] ?? '-' ?></div>
+      <div class="value" style="font-size:0.9rem"><?= clean(pecahNamaKendaraan($hasil['terbaik']['nama'])[0]) ?></div>
       <div class="label">Rekomendasi Terbaik</div>
     </div>
   </div>
@@ -388,15 +388,10 @@ Alternatif dengan CC terbesar = rekomendasi terbaik</div>
                 <?php foreach ($hasil['ranking'] as $r): ?>
                 <tr <?= $r['rank'] <= 3 ? 'style="background:'.($r['rank']==1?'#FFFBEB':($r['rank']==2?'#F8FAFC':'#FFF8F0')).'"' : '' ?>>
                   <td>
-                    <?php
-                      if ($r['rank'] == 1) echo '<span style="font-size:1.2rem"></span>';
-                      elseif ($r['rank'] == 2) echo '<span style="font-size:1.2rem"></span>';
-                      elseif ($r['rank'] == 3) echo '<span style="font-size:1.2rem"></span>';
-                      else echo '<strong>' . $r['rank'] . '</strong>';
-                    ?>
+                    <strong><?= (int)$r['rank'] ?></strong>
                   </td>
                   <?php
-                    $parts = explode(' ', $r['nama'], 2);
+                    $parts = pecahNamaKendaraan($r['nama']);
                     $brand = $parts[0] ?? $r['nama'];
                     $model = $parts[1] ?? '';
                   ?>

@@ -89,3 +89,14 @@ Hasil perhitungan tidak berubah akibat perbaikan: peringkat 1 pribadi ZEEKR 7X (
 Tidak ada temuan kritis atau tinggi yang masih terbuka di kode. Masih ada pekerjaan di sisi Anda:
 mengatur sandi admin, menerapkan VirtualHost, menjalankan `ngrok http 8080`, dan lulus uji ponsel
 pada Panduan Bagian 8. Sebelum itu selesai, website belum boleh dinyatakan siap untuk responden.
+
+
+## Pembaruan: pemeriksaan lanjutan (10 Desember 2026)
+
+Semua pengujian di bawah dijalankan di lingkungan pengembangan (Linux, Apache, MariaDB, basis data uji). Pengujian di XAMPP Windows dan ngrok belum dilakukan.
+
+1. Registrasi, profil, responden: email dipangkas pada spasi tepi (sengaja, sehingga "  a@b.id " tersimpan sebagai "a@b.id"); spasi di dalam email ditolak; email lebih dari 100 karakter ditolak dengan pesan khusus; nama dan jabatan tidak boleh memuat karakter kontrol; nilai array ditolak sebagai pesan validasi.
+2. Hak akses admin: peran dan keberadaan akun dibaca dari basis data pada setiap permintaan. Diuji untuk tujuh halaman admin dan satu aksi POST: peran dicabut, dipulihkan, dan akun dihapus saat sesi lama masih aktif.
+3. Halaman hasil dan TOPSIS: merek dua kata ("Mercedes Benz") tidak lagi terpecah salah (fungsi pecahNamaKendaraan); kolom peringkat 1 sampai 3 yang kosong pada tabel kini menampilkan angka; variabel tak terpakai dihapus. Rumus tidak diubah.
+4. Penanganan galat: koneksi basis data gagal menghasilkan HTTP 503 pesan umum; pengecualian tak terduga menghasilkan HTTP 500 dengan kode rujukan yang tercatat di log server.
+5. Tiga data CSV tidak cocok (R4.lambda, R4.CI, R4.CR) berasal dari berkas uji sintetis yang membulatkan 1/9 menjadi enam desimal, bukan dari rumus aplikasi. Toleransi tidak diubah. Validasi dengan Excel penelitian asli belum dilakukan.
