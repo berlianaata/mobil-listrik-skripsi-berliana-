@@ -105,7 +105,9 @@ Log galat: `C:\xampp\apache\logs\spk_ev-error.log`. Bila responden melaporkan ko
 2. Pastikan Apache dan MySQL berjalan, lalu jalankan: `ngrok http 8080`
    (bukan `ngrok http 80`). Port 8080 adalah VirtualHost khusus pada Bagian 6.
 3. ngrok menampilkan alamat `https://....ngrok-free.app` pada baris Forwarding. Itulah tautan responden.
-   Aplikasi mendeteksi alamat itu otomatis; tidak perlu mengubah `APP_URL`.
+   Aplikasi mendeteksi alamat itu otomatis, tetapi hanya menerima host yang diizinkan (localhost, alamat IP,
+   dan domain ngrok). Host lain yang dikirim lewat header (misalnya `X-Forwarded-Host` palsu) diabaikan.
+   Untuk paling ketat, isi `define('ALLOWED_HOSTS', 'domain-ngrok-anda');` di `config/config.local.php`.
 4. Halaman peringatan ngrok: pada akun gratis, kunjungan pertama menampilkan halaman peringatan ngrok.
    Beri tahu responden agar menekan tombol "Visit Site", dan itu normal. Alamat dapat berubah setiap
    ngrok dijalankan ulang kecuali Anda memakai domain tetap dari dashboard ngrok.

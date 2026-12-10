@@ -107,3 +107,7 @@ Semua pengujian di bawah dijalankan di lingkungan pengembangan (Linux, Apache, M
 2. Ditambahkan uji terisolasi pencabutan peran admin (satu login, cookie sama) dan simulasi header ngrok. Keduanya dijalankan di lingkungan pengembangan dan bukan pengganti uji XAMPP dan ngrok sungguhan.
 3. Respons HTTP 200 pada FIL-02 berasal dari halaman tiruan buatan lingkungan uji, bukan phpMyAdmin asli. phpMyAdmin XAMPP asli belum diuji.
 4. Tiga selisih CSV (R4.lambda, R4.CI, R4.CR) berasal dari pembulatan 1/9 menjadi enam desimal pada berkas uji sintetis. Dengan masukan sepuluh desimal yang sama dengan yang tersimpan, ketiganya cocok (874 dari 874). Validasi dengan Excel penelitian asli belum dilakukan.
+
+## Pembaruan: validasi host yang diteruskan proxy (10 Desember 2026)
+
+Sebelumnya, permintaan dari proxy lokal (127.0.0.1) dengan `X-Forwarded-Host: palsu.evil` menghasilkan URL CSS dan redirect `https://palsu.evil/...`. Kini `config/database.php` hanya menerima host yang lolos daftar yang diizinkan (localhost, alamat IP, domain ngrok bawaan, atau daftar `ALLOWED_HOSTS`/`SPKEV_ALLOWED_HOSTS`). Host yang tidak lolos diabaikan dan aplikasi memakai nama server Apache (`localhost:8080` pada VirtualHost yang disediakan, dengan `UseCanonicalName On`). `SPKEV_APP_URL` tetap menetapkan alamat secara penuh. Keterbatasan: pada pengaturan bawaan, subdomain ngrok mana pun diterima; untuk paling ketat isi persis domain ngrok di `ALLOWED_HOSTS`.

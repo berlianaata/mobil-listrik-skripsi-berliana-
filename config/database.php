@@ -42,15 +42,65 @@ function spkevHttps() {
     return false;
 }
 
+// Daftar host yang diizinkan menjadi alamat aplikasi.
+//   - SPKEV_ALLOWED_HOSTS (environment) atau ALLOWED_HOSTS (config.local.php), dipisah koma.
+//     Contoh: "abc-123.ngrok-free.app,spk.contoh.ac.id". Awalan "*." berarti semua subdomain.
+//   - Bila daftar diisi, hanya host di daftar (ditambah localhost dan alamat IP) yang diterima.
+//   - Bila kosong, bawaan: localhost, alamat IP, dan domain tunnel ngrok.
+function spkevHostDiizinkan($hostPort) {
+    $host = strtolower($hostPort);
+    if ($host !== '' && $host[0] === '[') {
+        $host = substr($host, 0, (int)strpos($host, ']') + 1);
+    } else {
+        $host = explode(':', $host)[0];
+    }
+    if ($host === 'localhost' || $host === '[::1]' || filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        return true;
+    }
+    $daftar = defined('ALLOWED_HOSTS') ? ALLOWED_HOSTS : spkevEnv('SPKEV_ALLOWED_HOSTS', '');
+    $daftar = array_filter(array_map('trim', explode(',', strtolower($daftar))));
+    if (!$daftar) {
+        $daftar = ['*.ngrok-free.app', '*.ngrok-free.dev', '*.ngrok.app', '*.ngrok.dev', '*.ngrok.io'];
+    }
+    foreach ($daftar as $izin) {
+        if ($izin === $host) {
+            return true;
+        }
+        if (strncmp($izin, '*.', 2) === 0) {
+            $akhiran = substr($izin, 1);
+            if (strlen($host) > strlen($akhiran) && substr($host, -strlen($akhiran)) === $akhiran) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 // Menyusun alamat dasar aplikasi dari permintaan yang sedang berjalan,
 // sehingga tautan dan redirect benar baik di localhost, VirtualHost, maupun ngrok.
+// Host dari X-Forwarded-Host (hanya dari proxy lokal) dan dari header Host dipakai bila
+// lolos daftar host yang diizinkan; bila tidak, dipakai nama server Apache (ServerName).
+// Untuk alamat yang sepenuhnya tetap, isi SPKEV_APP_URL atau APP_URL.
 function spkevDeteksiUrl() {
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $kandidat = [];
     if (spkevDariProxyLokal() && !empty($_SERVER['HTTP_X_FORWARDED_HOST'])) {
-        $host = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_HOST'])[0]);
+        $kandidat[] = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_HOST'])[0]);
     }
-    if (!preg_match('/^[a-z0-9.\-]+(:\d{1,5})?$/i', $host)) {
-        $host = 'localhost';
+    $kandidat[] = $_SERVER['HTTP_HOST'] ?? '';
+    $host = '';
+    foreach ($kandidat as $k) {
+        if (preg_match('/^(\[[0-9a-f:]+\]|[a-z0-9.\-]+)(:\d{1,5})?$/i', $k) && spkevHostDiizinkan($k)) {
+            $host = $k;
+            break;
+        }
+    }
+    if ($host === '') {
+        $nama = $_SERVER['SERVER_NAME'] ?? 'localhost';
+        $port = (int)($_SERVER['SERVER_PORT'] ?? 80);
+        $host = preg_match('/^[a-z0-9.\-]+$/i', $nama) && spkevHostDiizinkan($nama) ? $nama : 'localhost';
+        if ($port !== 80 && $port !== 443) {
+            $host .= ':' . $port;
+        }
     }
 
     // Folder aplikasi relatif terhadap alamat web: dicari dari lokasi skrip yang sedang berjalan.
