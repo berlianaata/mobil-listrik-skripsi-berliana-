@@ -100,3 +100,10 @@ Semua pengujian di bawah dijalankan di lingkungan pengembangan (Linux, Apache, M
 3. Halaman hasil dan TOPSIS: merek dua kata ("Mercedes Benz") tidak lagi terpecah salah (fungsi pecahNamaKendaraan); kolom peringkat 1 sampai 3 yang kosong pada tabel kini menampilkan angka; variabel tak terpakai dihapus. Rumus tidak diubah.
 4. Penanganan galat: koneksi basis data gagal menghasilkan HTTP 503 pesan umum; pengecualian tak terduga menghasilkan HTTP 500 dengan kode rujukan yang tercatat di log server.
 5. Tiga data CSV tidak cocok (R4.lambda, R4.CI, R4.CR) berasal dari berkas uji sintetis yang membulatkan 1/9 menjadi enam desimal, bukan dari rumus aplikasi. Toleransi tidak diubah. Validasi dengan Excel penelitian asli belum dilakukan.
+
+## Pembaruan: pemeriksaan akhir (10 Desember 2026, sore)
+
+1. Ditambahkan `config/periksa_kesiapan.php` (hanya terminal) untuk memeriksa kredensial database, sandi admin, jumlah alternatif, dan jalur sensitif sebelum ngrok dijalankan.
+2. Ditambahkan uji terisolasi pencabutan peran admin (satu login, cookie sama) dan simulasi header ngrok. Keduanya dijalankan di lingkungan pengembangan dan bukan pengganti uji XAMPP dan ngrok sungguhan.
+3. Respons HTTP 200 pada FIL-02 berasal dari halaman tiruan buatan lingkungan uji, bukan phpMyAdmin asli. phpMyAdmin XAMPP asli belum diuji.
+4. Tiga selisih CSV (R4.lambda, R4.CI, R4.CR) berasal dari pembulatan 1/9 menjadi enam desimal pada berkas uji sintetis. Dengan masukan sepuluh desimal yang sama dengan yang tersimpan, ketiganya cocok (874 dari 874). Validasi dengan Excel penelitian asli belum dilakukan.

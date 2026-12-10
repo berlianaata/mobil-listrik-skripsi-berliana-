@@ -118,8 +118,15 @@ Log galat: `C:\xampp\apache\logs\spk_ev-error.log`. Bila responden melaporkan ko
 
 ## 8. Uji yang HARUS Anda lakukan sendiri (tidak bisa saya lakukan dari sini)
 
-1. Dari ponsel dengan data seluler (bukan Wi-Fi rumah), buka tautan ngrok: halaman masuk tampil lengkap
-   dengan gaya, bukan halaman kosong atau terarah ke localhost.
+0. Di komputer XAMPP, sebelum ngrok dijalankan, jalankan pemeriksaan kesiapan (hanya membaca, tidak
+   menampilkan sandi). Semua baris harus LULUS:
+   `C:\xampp\php\php.exe C:\xampp\htdocs\spk_ev\config\periksa_kesiapan.php http://127.0.0.1:8080`
+   Skrip memeriksa: config.local.php ada, akun database bukan root dan bersandi, alternatif aktif 43,
+   sandi admin sudah diatur dan bukan admin123, serta jalur sensitif (phpMyAdmin, .git, config, README)
+   tertutup di VirtualHost 8080. Hasil LULUS hanya berarti benar pada komputer itu; langkah 1 sampai 6
+   tetap harus dilakukan dari perangkat lain.
+1. Dari ponsel dengan data seluler (Wi-Fi dimatikan, jaringan berbeda dari komputer XAMPP), buka tautan ngrok:
+   halaman masuk tampil lengkap dengan gaya, alamat memakai https, dan tidak terarah ke localhost.
 2. Dari ponsel itu buka `<tautan-ngrok>/phpmyadmin/`, `<tautan-ngrok>/.git/config`,
    `<tautan-ngrok>/config/init.sql`: ketiganya tidak boleh tampil isi.
 3. Daftarkan satu akun uji, selesaikan alur sampai Hasil, lalu Keluar.
@@ -137,6 +144,7 @@ lalu unggah CSV dari Excel di Validasi Perhitungan. Bila ada butir "Tidak sesuai
 
 - [ ] Cadangan database dan folder proyek sudah disimpan di luar htdocs.
 - [ ] `git pull` berhasil; halaman masuk tampil normal di `http://localhost:8080/`.
+- [ ] `periksa_kesiapan.php` (Bagian 8 langkah 0) semua LULUS.
 - [ ] Sandi admin sudah diganti lewat `atur_admin.php` atau halaman Profil (bukan `admin123`).
 - [ ] Pengguna database khusus aplikasi dipakai dan root memakai sandi.
 - [ ] VirtualHost 8080 aktif; `/phpmyadmin/` di port 8080 Forbidden.
