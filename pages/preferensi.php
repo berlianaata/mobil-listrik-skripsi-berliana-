@@ -12,13 +12,14 @@ $pref      = getPreferensiUser($_SESSION['user_id']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $tipe = $_POST['tipe'] ?? '';
+    $tipe = paramTeks($_POST, 'tipe');
+    $bodi = paramTeks($_POST, 'bodi');
     $data = [
         'tipe'       => in_array($tipe, ['pribadi','kantor'], true) ? $tipe : null,
-        'bodi'         => in_array($_POST['bodi'] ?? '', $opts['bodi'], true) ? $_POST['bodi'] : null,
-        'kursi_min'    => max(0, (int)($_POST['kursi_min'] ?? 0)) ?: null,
-        'anggaran_max' => min(1000000, max(0, (float)($_POST['anggaran_max'] ?? 0))) ?: null,
-        'jumlah_alt' => min(50, max(5, (int)($_POST['jumlah_alt'] ?? 50))),
+        'bodi'         => in_array($bodi, $opts['bodi'], true) ? $bodi : null,
+        'kursi_min'    => max(0, paramInt($_POST, 'kursi_min')) ?: null,
+        'anggaran_max' => min(1000000, max(0, (float)paramTeks($_POST, 'anggaran_max', '0', 30))) ?: null,
+        'jumlah_alt' => min(50, max(5, paramInt($_POST, 'jumlah_alt', 50))),
     ];
 
     savePreferensiUser($_SESSION['user_id'], $data);

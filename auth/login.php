@@ -10,8 +10,8 @@ $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $email = trim($_POST['email'] ?? '');
-    $pw    = $_POST['password'] ?? '';
+    $email = paramTeks($_POST, 'email', '', 1000);
+    $pw    = paramMentah($_POST, 'password');
 
     $menitTunda = $email !== '' ? sisaMenitTunda($email) : 0;
 

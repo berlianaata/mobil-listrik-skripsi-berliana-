@@ -44,16 +44,17 @@ function hitungAHP(array $kodeList, array $matriks): array {
 $errForm = []; $posted = []; $idEdit = 0;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $aksi = $_POST['aksi'] ?? '';
+    $aksi = paramTeks($_POST, 'aksi');
 
     if ($aksi === 'simpan') {
-        $id      = (int)($_POST['id'] ?? 0);
-        $nama    = trim($_POST['nama'] ?? '');
-        $jabatan = trim($_POST['jabatan'] ?? '');
+        $id      = paramInt($_POST, 'id');
+        $nama    = paramTeks($_POST, 'nama', '', 1000);
+        $jabatan = paramTeks($_POST, 'jabatan', '', 1000);
+        $isian   = paramDaftar($_POST, 'v');
         $nilai   = [];
         $kosong  = []; $invalid = [];
         foreach ($pasangan as $idx => [$pi, $pj]) {
-            $mentah = trim((string)($_POST['v'][$idx] ?? ''));
+            $mentah = paramTeks($isian, $idx, '', 50);
             $posted[$idx] = $mentah;
             $label = $kodeList[$pi] . ' dibanding ' . $kodeList[$pj];
             if ($mentah === '') { $kosong[] = $label; continue; }
@@ -92,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     : 'Responden disimpan, tetapi penilaian TIDAK KONSISTEN (CR = ' . round($cr, 4) . ' > 0,1) dan tidak ikut digabung. Mohon minta responden menilai ulang.');
         }
     } elseif ($aksi === 'hapus') {
-        executeQuery("DELETE FROM responden_ahp WHERE id = ?", [(int)($_POST['id'] ?? 0)], 'i');
+        executeQuery("DELETE FROM responden_ahp WHERE id = ?", [paramInt($_POST, 'id')], 'i');
         setFlash('success', 'Responden dihapus.');
     }
     if (!$errForm) {

@@ -15,8 +15,8 @@ $okProfil  = ''; $okPw  = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_verify();
 
 // --- Update Nama ---
-if (isset($_POST['action']) && $_POST['action'] === 'update_profil') {
-    $nama = trim($_POST['name'] ?? '');
+if (paramTeks($_POST, 'action') === 'update_profil') {
+    $nama = paramTeks($_POST, 'name', '', 1000);
     if (mb_strlen($nama) < 2 || mb_strlen($nama) > 100) {
         $errProfil = 'Nama harus 2 sampai 100 karakter.';
     } else {
@@ -28,10 +28,10 @@ if (isset($_POST['action']) && $_POST['action'] === 'update_profil') {
 }
 
 // --- Ubah Password ---
-if (isset($_POST['action']) && $_POST['action'] === 'ubah_pw') {
-    $pwLama  = $_POST['pw_lama']  ?? '';
-    $pwBaru  = $_POST['pw_baru']  ?? '';
-    $pwBaru2 = $_POST['pw_baru2'] ?? '';
+if (paramTeks($_POST, 'action') === 'ubah_pw') {
+    $pwLama  = paramMentah($_POST, 'pw_lama');
+    $pwBaru  = paramMentah($_POST, 'pw_baru');
+    $pwBaru2 = paramMentah($_POST, 'pw_baru2');
 
     if (!verifyPassword($pwLama, $user['password'])) {
         $errPw = 'Kata sandi lama tidak sesuai.';

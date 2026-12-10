@@ -11,10 +11,10 @@ $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $name  = trim($_POST['name']  ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $pw1   = $_POST['password']  ?? '';
-    $pw2   = $_POST['password2'] ?? '';
+    $name  = paramTeks($_POST, 'name', '', 1000);
+    $email = paramTeks($_POST, 'email', '', 1000);
+    $pw1   = paramMentah($_POST, 'password');
+    $pw2   = paramMentah($_POST, 'password2');
 
     if (!$name || !$email || !$pw1 || !$pw2) {
         $error = 'Semua field harus diisi.';

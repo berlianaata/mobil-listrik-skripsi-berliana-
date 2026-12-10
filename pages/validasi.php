@@ -31,7 +31,7 @@ $hasil = null; $galat = []; $tidakDikenal = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
     $berkas = $_FILES['berkas'] ?? null;
-    if (!$berkas || $berkas['error'] === UPLOAD_ERR_NO_FILE) {
+    if (!$berkas || !is_string($berkas['name'] ?? null) || $berkas['error'] === UPLOAD_ERR_NO_FILE) {
         $galat[] = 'Pilih berkas CSV hasil perhitungan Excel terlebih dahulu.';
     } elseif ($berkas['error'] !== UPLOAD_ERR_OK) {
         $galat[] = 'Berkas gagal diunggah (kode ' . (int)$berkas['error'] . ').';

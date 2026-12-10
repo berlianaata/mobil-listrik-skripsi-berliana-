@@ -13,8 +13,8 @@ $pageTitle = 'Hasil TOPSIS Pakar';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    if (($_POST['aksi'] ?? '') === 'simpan') {
-        $v = pakarSimpan(trim(substr($_POST['catatan'] ?? '', 0, 200)));
+    if (paramTeks($_POST, 'aksi') === 'simpan') {
+        $v = pakarSimpan(paramTeks($_POST, 'catatan', '', 200));
         if ($v) setFlash('success', "Hasil pakar disimpan sebagai versi $v. Versi sebelumnya tetap tersimpan di riwayat.");
         else    setFlash('warning', 'Belum ada responden konsisten, sehingga hasil pakar belum bisa disimpan.');
     }

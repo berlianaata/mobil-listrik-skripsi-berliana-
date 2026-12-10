@@ -38,9 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Bangun matriks dari POST (nilai dipakai apa adanya; tidak dipaksa/dibulatkan secara diam-diam)
     $matInput = []; $errAhp = []; $nilaiOk = [];
+    $isian = paramDaftar($_POST, 'm');
     for ($i = 0; $i < $n; $i++) {
+        $baris = paramDaftar($isian, $i);
         for ($j = $i + 1; $j < $n; $j++) {
-            $mentah = trim((string)($_POST['m'][$i][$j] ?? ''));
+            $mentah = paramTeks($baris, $j, '', 50);
             $label  = $kriteria[$i]['kode'] . ' dibanding ' . $kriteria[$j]['kode'];
             $v = str_replace(',', '.', $mentah);
             if ($mentah === '') { $errAhp[] = "$label belum diisi"; continue; }

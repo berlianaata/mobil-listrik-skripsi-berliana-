@@ -202,7 +202,7 @@ function csrf_field() {
 
 function csrf_verify($token = null) {
     $token = $token ?? ($_POST['csrf'] ?? '');
-    if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string)$token)) {
+    if (empty($_SESSION['csrf']) || !is_string($token) || !hash_equals($_SESSION['csrf'], $token)) {
         http_response_code(403);
         die('Sesi formulir tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi.');
     }
@@ -213,6 +213,9 @@ function csrf_verify($token = null) {
 // -----------------------------------------
 
 function clean($val) {
+    if (!is_scalar($val) && $val !== null) {
+        return '';
+    }
     return htmlspecialchars(trim((string)$val), ENT_QUOTES, 'UTF-8');
 }
 
@@ -224,6 +227,19 @@ function paramTeks(array $sumber, $kunci, $bawaan = '', $maks = 100) {
         return $bawaan;
     }
     return mb_substr(trim($nilai), 0, $maks);
+}
+
+// Mengambil nilai teks apa adanya (tanpa trim dan tanpa dipotong), misalnya kata sandi.
+// Nilai yang bukan teks menjadi string kosong.
+function paramMentah(array $sumber, $kunci) {
+    $nilai = $sumber[$kunci] ?? '';
+    return is_string($nilai) ? $nilai : '';
+}
+
+// Mengambil daftar (array) dari formulir; bila bukan array hasilnya array kosong.
+function paramDaftar(array $sumber, $kunci) {
+    $nilai = $sumber[$kunci] ?? [];
+    return is_array($nilai) ? $nilai : [];
 }
 
 // Mengambil parameter sebagai bilangan bulat; selain bilangan bulat dianggap $bawaan.
