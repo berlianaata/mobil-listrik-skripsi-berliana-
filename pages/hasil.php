@@ -10,12 +10,12 @@ requireLogin();
 $pageTitle = 'Hasil & Rekomendasi';
 $userId    = $_SESSION['user_id'];
 
-// ─── Ambil bobot: pakar (?sumber=pakar) atau milik pengguna ───
+// --- Ambil bobot: pakar (?sumber=pakar) atau milik pengguna ---
 $pakar   = bobotPakar();
 $bobotDB = [];
 $sumber  = 'anda';
 $stBobot = statusBobotPengguna($userId);
-$mintaPakar = (($_GET['sumber'] ?? '') === 'pakar');
+$mintaPakar = (paramTeks($_GET, 'sumber') === 'pakar');
 
 if ($mintaPakar || !$stBobot['ada']) {
     // Rekomendasi pakar selalu dapat diakses; juga untuk pengguna yang belum menilai sendiri
@@ -49,7 +49,7 @@ foreach ($kriteria as $k) {
     }
 }
 
-// ─── Ambil kendaraan ───
+// --- Ambil kendaraan ---
 $pref   = getPreferensiUser($userId);
 $filter = [
     'tipe'       => $pref['filter_tipe']    ?? null,
@@ -66,7 +66,7 @@ if (count($kendaraan) < 2) {
     exit;
 }
 
-// ─── Hitung ulang TOPSIS ───
+// --- Hitung ulang TOPSIS ---
 $dataMatrix = []; $namaAlt = [];
 foreach ($kendaraan as $ev) {
     $baris = [];
@@ -90,7 +90,7 @@ if ($sumber === 'anda' && $pakar) {
 $top3   = array_slice($ranking, 0, 3);
 $top1   = $ranking[0];
 
-if (($_GET['export'] ?? '') === 'csv') {
+if (paramTeks($_GET, 'export') === 'csv') {
     exportRankingCsv('hasil_topsis_' . date('Ymd_His') . '.csv', $ranking,
         array_combine($namaKrit, $bobotArr),
         ['Tanggal' => date('Y-m-d H:i:s'), 'Jumlah Alternatif' => count($kendaraan),

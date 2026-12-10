@@ -112,11 +112,13 @@ $initials = strtoupper(substr($user['nama'] ?? 'U', 0, 1) . substr(explode(' ', 
          class="menu-item <?= isActive('tentang') ?>">
         <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h0"/></svg></span> Tentang Metode
       </a>
-      <a href="<?= APP_URL ?>/auth/logout.php"
-         class="menu-item"
-         onclick="return confirm('Yakin ingin keluar?')">
-        <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></span> Keluar
-      </a>
+      <form method="post" action="<?= APP_URL ?>/auth/logout.php" class="logout-form"
+            onsubmit="return confirm('Yakin ingin keluar?')">
+        <?= csrf_field() ?>
+        <button type="submit" class="menu-item">
+          <span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></span> Keluar
+        </button>
+      </form>
     </div>
   </nav>
 

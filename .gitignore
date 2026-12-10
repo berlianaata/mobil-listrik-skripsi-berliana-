@@ -1,0 +1,3 @@
+# Konfigurasi lokal berisi sandi database: jangan ikut Git
+config/config.local.php
+*.log

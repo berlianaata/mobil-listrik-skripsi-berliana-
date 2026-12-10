@@ -6,7 +6,7 @@
 require_once __DIR__ . '/../includes/functions.php';
 requireLogin();
 
-$id = (int)($_GET['id'] ?? 0);
+$id = paramInt($_GET, 'id');
 $ev = $id > 0 ? fetchOne("SELECT * FROM kendaraan_ev WHERE id = ?", [$id], 'i') : null;
 if (!$ev) {
     setFlash('warning', 'Kendaraan tidak ditemukan.');
@@ -65,7 +65,7 @@ $bar = [
     ['C5', 'Waktu isi cepat DC', angkaId($ev['waktu_isi_menit']) . ' menit',     posisi($ev['waktu_isi_menit'], $mm['w0'], $mm['w1']),    'cost',    'makin pendek makin cepat'],
 ];
 ?>
-<div class="mb-3"><a href="<?= clean($back) ?>" class="btn btn-outline btn-sm">← Kembali</a></div>
+<div class="mb-3"><a href="<?= clean($back) ?>" class="btn btn-outline btn-sm">Kembali</a></div>
 
 <div class="dt-head fade-up">
   <div>
@@ -81,7 +81,7 @@ $bar = [
     <small>Harga OTR</small>
     <strong><?= $hargaTxt ?></strong>
     <?php if (!empty($ev['source_url'])): ?>
-      <a class="btn btn-outline btn-sm" href="<?= clean($ev['source_url']) ?>" target="_blank" rel="noopener noreferrer">Lihat di Oto.com ↗</a>
+     <a class="btn btn-outline btn-sm" href="<?= clean($ev['source_url']) ?>" target="_blank" rel="noopener noreferrer">Lihat di Oto.com</a>
     <?php endif; ?>
   </div>
 </div>
@@ -169,7 +169,7 @@ $bar = [
       <div class="card-header"><h3>Sumber dan catatan data</h3></div>
       <div class="card-body">
         <?php if (!empty($ev['source_url'])): ?>
-          <p style="font-size:.85rem;margin-bottom:8px">Halaman asli: <a href="<?= clean($ev['source_url']) ?>" target="_blank" rel="noopener noreferrer">Oto.com ↗</a></p>
+         <p style="font-size:.85rem;margin-bottom:8px">Halaman asli: <a href="<?= clean($ev['source_url']) ?>" target="_blank" rel="noopener noreferrer">Oto.com</a></p>
         <?php endif; ?>
         <p class="dt-note">Rentang harga, jangkauan, baterai, dan daya berasal dari dataset Kaggle (harga OTR April 2026); perhitungan AHP-TOPSIS memakai
         rata-rata nilai minimum dan maksimum. Daya motor dikonversi dari hp ke kW. Jenis mobil, foto, varian, harga varian, dan warna
@@ -183,7 +183,7 @@ $bar = [
 $mirip = fetchAll("SELECT * FROM kendaraan_ev WHERE status='aktif' AND id <> ? AND foto_url IS NOT NULL AND foto_url <> ''
     ORDER BY (tipe_bodi = ?) DESC, ABS(harga_rp_juta - ?) ASC LIMIT 3", [$ev['id'], (string)$ev['tipe_bodi'], $ev['harga_rp_juta']], 'isd');
 if ($mirip): ?>
-<div class="dash-sec-head" style="margin-top:26px"><h3>Mobil serupa</h3><a href="<?= APP_URL ?>/pages/katalog.php">Lihat katalog →</a></div>
+<div class="dash-sec-head" style="margin-top:26px"><h3>Mobil serupa</h3><a href="<?= APP_URL ?>/pages/katalog.php">Lihat katalog</a></div>
 <div class="ev-grid">
   <?php foreach ($mirip as $m): $nm = $m['brand'].' '.$m['model']; ?>
   <a class="ev-card" href="<?= APP_URL ?>/pages/detail.php?id=<?= (int)$m['id'] ?>">

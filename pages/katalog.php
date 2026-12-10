@@ -10,17 +10,17 @@ $pageTitle = 'Katalog Mobil Listrik Indonesia';
 $opts      = getFilterOptions();
 $conn      = db();
 
-// ─── Filter dari GET ───
+// --- Filter dari GET ---
 $f = [
-    'q'      => trim($_GET['q'] ?? ''),
-    'brand'  => trim($_GET['brand'] ?? ''),
-    'bodi'   => trim($_GET['bodi'] ?? ''),
-    'tipe'   => $_GET['tipe'] ?? '',
-    'kursi'  => max(0, (int)($_GET['kursi'] ?? 0)),
-    'hmin'   => max(0, (float)($_GET['hmin'] ?? 0)),
-    'hmax'   => max(0, (float)($_GET['hmax'] ?? 0)),
-    'range'  => max(0, (int)($_GET['range'] ?? 0)),
-    'dc'     => max(0, (int)($_GET['dc'] ?? 0)),
+    'q'      => paramTeks($_GET, 'q'),
+    'brand'  => paramTeks($_GET, 'brand'),
+    'bodi'   => paramTeks($_GET, 'bodi'),
+    'tipe'   => paramTeks($_GET, 'tipe'),
+    'kursi'  => max(0, paramInt($_GET, 'kursi')),
+    'hmin'   => max(0.0, (float)paramTeks($_GET, 'hmin', '0')),
+    'hmax'   => max(0.0, (float)paramTeks($_GET, 'hmax', '0')),
+    'range'  => max(0, paramInt($_GET, 'range')),
+    'dc'     => max(0, paramInt($_GET, 'dc')),
 ];
 $sortOpts = [
     'harga_asc'  => ['Harga terendah',     'harga_rp_juta ASC'],
@@ -31,8 +31,9 @@ $sortOpts = [
     'dc'         => ['Pengisian tercepat', 'waktu_isi_menit ASC'],
     'nama'       => ['Nama A–Z',           'brand ASC, model ASC'],
 ];
-$sort    = isset($sortOpts[$_GET['sort'] ?? '']) ? $_GET['sort'] : 'harga_asc';
-$page    = max(1, (int)($_GET['page'] ?? 1));
+$sortReq = paramTeks($_GET, 'sort');
+$sort    = isset($sortOpts[$sortReq]) ? $sortReq : 'harga_asc';
+$page    = max(1, paramInt($_GET, 'page', 1));
 $perPage = 12;
 
 $where  = ["status = 'aktif'"];
@@ -246,13 +247,13 @@ include __DIR__ . '/../includes/navbar.php';
     <div style="padding:22px 0">
       <div class="pagination">
         <?php if ($page > 1): ?>
-          <a href="?<?= http_build_query(array_merge($_GET, ['page' => $page - 1])) ?>" class="page-btn">← Prev</a>
+          <a href="?<?= http_build_query(array_merge($_GET, ['page' => $page - 1])) ?>" class="page-btn">Sebelumnya</a>
         <?php endif; ?>
         <?php for ($p = max(1, $page - 2); $p <= min($totalPage, $page + 2); $p++): ?>
           <a href="?<?= http_build_query(array_merge($_GET, ['page' => $p])) ?>" class="page-btn <?= $p === $page ? 'active' : '' ?>"><?= $p ?></a>
         <?php endfor; ?>
         <?php if ($page < $totalPage): ?>
-          <a href="?<?= http_build_query(array_merge($_GET, ['page' => $page + 1])) ?>" class="page-btn">Next →</a>
+          <a href="?<?= http_build_query(array_merge($_GET, ['page' => $page + 1])) ?>" class="page-btn">Berikutnya</a>
         <?php endif; ?>
       </div>
     </div>

@@ -1,28 +1,140 @@
 <?php
 // ============================================================
 // FILE: config/database.php
-// PERBAIKAN: APP_URL disesuaikan dengan nama folder di htdocs
+// FUNGSI: Konfigurasi database, alamat aplikasi, penanganan error,
+//         dan header keamanan HTTP.
+//
+// Nilai konfigurasi dibaca berurutan dari:
+//   1. Environment variable (SPKEV_DB_HOST, SPKEV_DB_USER, SPKEV_DB_PASS,
+//      SPKEV_DB_NAME, SPKEV_APP_URL)
+//   2. File config/config.local.php (tidak ikut Git; lihat config.local.example.php)
+//   3. Nilai bawaan di bawah ini
 // ============================================================
 
-define('DB_HOST', getenv('SPKEV_DB_HOST') !== false ? getenv('SPKEV_DB_HOST') : 'localhost');
-define('DB_USER', getenv('SPKEV_DB_USER') !== false ? getenv('SPKEV_DB_USER') : 'root');        // Sesuaikan username MySQL
-define('DB_PASS', getenv('SPKEV_DB_PASS') !== false ? getenv('SPKEV_DB_PASS') : '');            // Sesuaikan password MySQL
-define('DB_NAME', getenv('SPKEV_DB_NAME') !== false ? getenv('SPKEV_DB_NAME') : 'spk_ev_db');
-define('APP_NAME', 'SPK-EV');
-define('APP_URL',  getenv('SPKEV_APP_URL') ?: 'http://localhost/spk_ev'); // sesuaikan dengan folder di htdocs / domain hosting
+// Error PHP dicatat ke log Apache, tidak ditampilkan ke pengunjung.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+error_reporting(E_ALL);
+
+$konfigLokal = __DIR__ . '/config.local.php';
+if (is_file($konfigLokal)) {
+    require $konfigLokal;
+}
+
+function spkevEnv($nama, $bawaan) {
+    $nilai = getenv($nama);
+    return ($nilai !== false && $nilai !== '') ? $nilai : $bawaan;
+}
+
+// Apakah permintaan datang melalui HTTPS (langsung, atau lewat proxy lokal seperti ngrok).
+// Header X-Forwarded-* hanya dipercaya bila permintaan berasal dari komputer ini sendiri.
+function spkevDariProxyLokal() {
+    return in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+}
+
+function spkevHttps() {
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    if (spkevDariProxyLokal() && !empty($_SERVER['HTTP_X_FORWARDED_PROTO'])) {
+        return strtolower(trim(explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'])[0])) === 'https';
+    }
+    return false;
+}
+
+// Menyusun alamat dasar aplikasi dari permintaan yang sedang berjalan,
+// sehingga tautan dan redirect benar baik di localhost, VirtualHost, maupun ngrok.
+function spkevDeteksiUrl() {
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    if (spkevDariProxyLokal() && !empty($_SERVER['HTTP_X_FORWARDED_HOST'])) {
+        $host = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_HOST'])[0]);
+    }
+    if (!preg_match('/^[a-z0-9.\-]+(:\d{1,5})?$/i', $host)) {
+        $host = 'localhost';
+    }
+
+    // Folder aplikasi relatif terhadap alamat web: dicari dari lokasi skrip yang sedang berjalan.
+    $akar   = str_replace('\\', '/', (string)realpath(__DIR__ . '/..'));
+    $skrip  = str_replace('\\', '/', (string)realpath($_SERVER['SCRIPT_FILENAME'] ?? ''));
+    $nama   = $_SERVER['SCRIPT_NAME'] ?? '';
+    $path   = '';
+    if ($skrip !== '' && $nama !== '' && stripos($skrip, $akar) === 0) {
+        $relatif = substr($skrip, strlen($akar));
+        if ($relatif !== '' && strlen($nama) >= strlen($relatif)
+            && strcasecmp(substr($nama, -strlen($relatif)), $relatif) === 0) {
+            $path = substr($nama, 0, strlen($nama) - strlen($relatif));
+        }
+    }
+    return (spkevHttps() ? 'https' : 'http') . '://' . $host . rtrim($path, '/');
+}
+
+if (!defined('DB_HOST')) define('DB_HOST', spkevEnv('SPKEV_DB_HOST', '127.0.0.1'));
+if (!defined('DB_USER')) define('DB_USER', spkevEnv('SPKEV_DB_USER', 'root'));
+if (!defined('DB_PASS')) define('DB_PASS', spkevEnv('SPKEV_DB_PASS', ''));
+if (!defined('DB_NAME')) define('DB_NAME', spkevEnv('SPKEV_DB_NAME', 'spk_ev_db'));
+if (!defined('APP_NAME')) define('APP_NAME', 'SPK-EV');
+if (!defined('APP_URL')) {
+    $urlTetap = spkevEnv('SPKEV_APP_URL', '');
+    define('APP_URL', $urlTetap !== '' ? rtrim($urlTetap, '/') : (PHP_SAPI === 'cli' ? 'http://localhost' : spkevDeteksiUrl()));
+}
+
+// Halaman galat umum: detail teknis hanya di log server, pengunjung hanya melihat kode rujukan.
+set_exception_handler(function ($e) {
+    $kode = strtoupper(bin2hex(random_bytes(3)));
+    error_log("[SPK-EV $kode] " . get_class($e) . ': ' . $e->getMessage()
+        . ' di ' . $e->getFile() . ':' . $e->getLine());
+    if (PHP_SAPI === 'cli') {
+        fwrite(STDERR, "Galat sistem (kode $kode). Lihat log PHP.\n");
+        exit(1);
+    }
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=UTF-8');
+    }
+    echo '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">'
+       . '<meta name="viewport" content="width=device-width, initial-scale=1.0">'
+       . '<title>Terjadi Kesalahan | SPK-EV</title></head>'
+       . '<body style="font-family:system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:0 20px;color:#1f2d3a">'
+       . '<h1 style="font-size:1.3rem">Terjadi kesalahan pada sistem</h1>'
+       . '<p>Permintaan Anda tidak dapat diproses. Silakan muat ulang halaman. '
+       . 'Jika masalah berulang, sampaikan kode rujukan <strong>' . $kode . '</strong> kepada peneliti.</p>'
+       . '</body></html>';
+    exit;
+});
+
+// Header keamanan untuk setiap halaman yang dihasilkan PHP.
+function spkevKirimHeaderKeamanan() {
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    header_remove('X-Powered-By');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https:; "
+         . "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
+         . "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'");
+    if (spkevHttps()) {
+        header('Strict-Transport-Security: max-age=86400');
+    }
+}
+spkevKirimHeaderKeamanan();
 
 function getDB() {
-    $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
-    if ($conn->connect_error) {
-        error_log("Koneksi database gagal: " . $conn->connect_error);
-        http_response_code(500);
-        die("Layanan sedang tidak tersedia. Periksa konfigurasi database.");
+    mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+    try {
+        $conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+    } catch (mysqli_sql_exception $e) {
+        error_log('Koneksi database gagal: ' . $e->getMessage());
+        http_response_code(503);
+        die('Layanan sedang tidak tersedia. Silakan coba beberapa saat lagi.');
     }
-    $conn->set_charset("utf8mb4");
+    $conn->set_charset('utf8mb4');
     return $conn;
 }
 
-// Singleton connection
+// Satu koneksi dipakai bersama selama satu permintaan.
 function db() {
     static $conn = null;
     if ($conn === null) {
@@ -30,4 +142,3 @@ function db() {
     }
     return $conn;
 }
-?>

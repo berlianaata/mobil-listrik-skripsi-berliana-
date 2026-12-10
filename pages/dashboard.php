@@ -159,7 +159,7 @@ include __DIR__ . '/../includes/navbar.php';
 <?php if ($sorot): ?>
 <div class="dash-sec-head fade-up fade-up-d2">
   <h3>Sorotan Katalog</h3>
-  <a href="<?= APP_URL ?>/pages/katalog.php">Lihat semua mobil →</a>
+ <a href="<?= APP_URL ?>/pages/katalog.php">Lihat semua mobil</a>
 </div>
 <div class="ev-grid mb-4 fade-up fade-up-d2">
   <?php foreach ($sorot as $ev): $namaEv = $ev['brand'].' '.$ev['model']; ?>
@@ -245,7 +245,7 @@ include __DIR__ . '/../includes/navbar.php';
       <div style="text-align:center;padding:32px;color:var(--text-muted)">
         <div style="font-size:3rem;margin-bottom:10px"></div>
         <p>Belum ada riwayat perhitungan.<br>
-        <a href="<?= APP_URL ?>/pages/ahp.php" style="color:var(--primary);font-weight:600">Mulai perhitungan pertama Anda →</a></p>
+       <a href="<?= APP_URL ?>/pages/ahp.php" style="color:var(--primary);font-weight:600">Mulai perhitungan pertama Anda</a></p>
       </div>
     <?php else: ?>
       <div class="table-wrap">

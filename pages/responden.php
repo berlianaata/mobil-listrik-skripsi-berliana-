@@ -40,7 +40,7 @@ function hitungAHP(array $kodeList, array $matriks): array {
     return $ahp->hitung();
 }
 
-// ─── PROSES FORM ───
+// --- PROSES FORM ---
 $errForm = []; $posted = []; $idEdit = 0;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
@@ -62,6 +62,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nilai[] = (float)$v;
         }
         $idEdit = $id;
+        if (mb_strlen($nama) > 100 || mb_strlen($jabatan) > 100) {
+            $errForm[] = 'Nama dan jabatan responden maksimal 100 karakter.';
+        }
         if ($nama === '') {
             $errForm[] = 'Nama responden wajib diisi.';
         }
@@ -98,14 +101,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ─── DATA ───
+// --- DATA ---
 $responden = fetchAll("SELECT * FROM responden_ahp ORDER BY id");
 $edit = null;
 if ($errForm && $idEdit > 0) {
     $edit = fetchOne("SELECT * FROM responden_ahp WHERE id = ?", [$idEdit], 'i');
     if ($edit) $edit['nilai'] = json_decode($edit['nilai_json'], true);
-} elseif (isset($_GET['edit'])) {
-    $edit = fetchOne("SELECT * FROM responden_ahp WHERE id = ?", [(int)$_GET['edit']], 'i');
+} elseif (paramInt($_GET, 'edit') > 0) {
+    $edit = fetchOne("SELECT * FROM responden_ahp WHERE id = ?", [paramInt($_GET, 'edit')], 'i');
     if ($edit) $edit['nilai'] = json_decode($edit['nilai_json'], true);
 }
 

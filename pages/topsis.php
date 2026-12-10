@@ -12,7 +12,7 @@ $userId    = $_SESSION['user_id'];
 $kriteria  = getKriteria();
 $n         = count($kriteria);
 
-// ─── Ambil bobot AHP user (hanya bila konsisten, CR <= 0,1) ───
+// --- Ambil bobot AHP user (hanya bila konsisten, CR <= 0,1) ---
 $bobotDB = wajibBobotKonsisten($userId);
 
 // Susun array bobot sesuai urutan kriteria
@@ -32,7 +32,7 @@ foreach ($kriteria as $k) {
     }
 }
 
-// ─── Ambil data kendaraan sesuai preferensi ───
+// --- Ambil data kendaraan sesuai preferensi ---
 $pref   = getPreferensiUser($userId);
 $filter = [
     'tipe'       => $pref['filter_tipe']    ?? null,
@@ -49,7 +49,7 @@ if (count($kendaraan) < 2) {
     exit;
 }
 
-// ─── Susun matriks keputusan ───
+// --- Susun matriks keputusan ---
 $dataMatrix = [];
 $namaAlt    = [];
 $idAlt      = [];
@@ -64,12 +64,12 @@ foreach ($kendaraan as $ev) {
     $idAlt[]      = $ev['id'];
 }
 
-// ─── Jalankan TOPSIS ───
+// --- Jalankan TOPSIS ---
 $topsis = new TOPSIS($dataMatrix, $bobotArr, $tipeArr, $namaAlt, $namaKrit);
 $hasil  = $topsis->hitung();
 $steps  = $topsis->getDetailSteps();
 
-// ─── Simpan ke history ───
+// --- Simpan ke history ---
 $pref2 = getPreferensiUser($userId);
 saveHistory($userId, [
     'nama_sesi'  => 'Perhitungan ' . date('d/m/Y H:i'),
@@ -127,7 +127,7 @@ include __DIR__ . '/../includes/navbar.php';
 <div class="card fade-up mb-4">
   <div class="card-header">
     <h3>Detail Perhitungan TOPSIS (7 Langkah)</h3>
-    <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-sm">Lihat Hasil → </a>
+   <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-sm">Lihat Hasil</a>
   </div>
   <div class="card-body">
 
@@ -138,7 +138,7 @@ include __DIR__ . '/../includes/navbar.php';
       <button class="tab-btn" onclick="showTab('t-summary',this)">Ringkasan</button>
     </div>
 
-    <!-- ═══════ LANGKAH 1 & 2 ═══════ -->
+    <!-- ======= LANGKAH 1 & 2 ======= -->
     <div id="t1" class="tab-pane active">
 
       <!-- Langkah 1: Matriks Awal -->
@@ -215,7 +215,7 @@ Tujuan: Menyetarakan skala antar kriteria yang berbeda satuan</div>
       </div>
     </div><!-- /#t1 -->
 
-    <!-- ═══════ LANGKAH 3 & 4 ═══════ -->
+    <!-- ======= LANGKAH 3 & 4 ======= -->
     <div id="t3" class="tab-pane">
 
       <!-- Langkah 3: Matriks Terbobot -->
@@ -307,7 +307,7 @@ A⁻ = kondisi terburuk yang mungkin terjadi</div>
       </div>
     </div><!-- /#t3 -->
 
-    <!-- ═══════ LANGKAH 5–7 ═══════ -->
+    <!-- ======= LANGKAH 5–7 ======= -->
     <div id="t5" class="tab-pane">
 
       <!-- Langkah 5 & 6: D+, D-, CC -->
@@ -417,7 +417,7 @@ Alternatif dengan CC terbesar = rekomendasi terbaik</div>
       </div>
     </div><!-- /#t5 -->
 
-    <!-- ═══════ RINGKASAN ═══════ -->
+    <!-- ======= RINGKASAN ======= -->
     <div id="t-summary" class="tab-pane">
       <div class="info-box mb-3">
         <strong>Ringkasan Perhitungan TOPSIS</strong><br>
@@ -461,7 +461,7 @@ Alternatif dengan CC terbesar = rekomendasi terbaik</div>
 
       <div style="margin-top:24px;text-align:right">
         <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-lg">
-          Lihat Rekomendasi Lengkap →
+          Lihat Rekomendasi Lengkap 
         </a>
       </div>
     </div>

@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'tipe'       => in_array($tipe, ['pribadi','kantor'], true) ? $tipe : null,
         'bodi'         => in_array($_POST['bodi'] ?? '', $opts['bodi'], true) ? $_POST['bodi'] : null,
         'kursi_min'    => max(0, (int)($_POST['kursi_min'] ?? 0)) ?: null,
-        'anggaran_max' => max(0, (float)($_POST['anggaran_max'] ?? 0)) ?: null,
+        'anggaran_max' => min(1000000, max(0, (float)($_POST['anggaran_max'] ?? 0))) ?: null,
         'jumlah_alt' => min(50, max(5, (int)($_POST['jumlah_alt'] ?? 50))),
     ];
 
@@ -102,7 +102,7 @@ include __DIR__ . '/../includes/navbar.php';
         <div class="form-group">
           <label for="anggaran_max">Anggaran Maksimum (Rp juta)</label>
           <input class="form-control" type="number" min="0" step="1" name="anggaran_max" id="anggaran_max"
-                 id="anggaran_max" placeholder="Kosongkan bila tanpa batas" value="<?= clean($pref['filter_anggaran_max'] ?? '') ?>">
+                 placeholder="Kosongkan bila tanpa batas" value="<?= clean($pref['filter_anggaran_max'] ?? '') ?>">
           <div class="quick-ang">
             <?php foreach ([300,500,750,1000,1500] as $q): ?>
               <button type="button" onclick="document.getElementById('anggaran_max').value=<?= $q ?>">≤ <?= $q ?></button>
@@ -119,18 +119,18 @@ include __DIR__ . '/../includes/navbar.php';
             <?php foreach ([10,15,20,25,30,40,50] as $j): ?>
               <option value="<?= $j ?>"
                 <?= (int)($pref['jumlah_alt'] ?? 50) === $j ? 'selected' : '' ?>>
-                <?= $j ?> Kendaraan Termurah
+                <?= $j === 50 ? 'Semua kendaraan yang lolos filter (maks. 50)' : $j . ' kendaraan termurah' ?>
               </option>
             <?php endforeach; ?>
           </select>
           <small class="text-muted text-xs mt-1">
-            Bila alternatif lebih banyak dari batas ini, kendaraan diurutkan dari harga termurah sebelum analisis.
+            Pilih "Semua kendaraan yang lolos filter" agar seluruh kendaraan yang lolos filter dianalisis. Nilai yang lebih kecil hanya menganalisis kendaraan termurah, sehingga peringkat dapat berbeda.
           </small>
         </div>
 
         <div style="display:flex;gap:10px;margin-top:20px">
           <button type="submit" class="btn btn-primary" style="flex:1">
-            Simpan &amp; Lanjut ke AHP →
+            Simpan &amp; Lanjut ke AHP
           </button>
           <a href="<?= APP_URL ?>/pages/katalog.php"
              class="btn btn-outline">Lihat Katalog</a>

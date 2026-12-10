@@ -15,8 +15,8 @@ $pageTitle = 'Validasi Perhitungan';
 $p      = pakarHitung();
 $butir  = pakarButir($p);
 
-// ─── Unduh templat: hanya kode dan keterangan butir, TANPA nilai website ───
-if (($_GET['unduh'] ?? '') === 'templat') {
+// --- Unduh templat: hanya kode dan keterangan butir, TANPA nilai website ---
+if (paramTeks($_GET, 'unduh') === 'templat') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="templat_validasi_excel.csv"');
     echo "\xEF\xBB\xBF";

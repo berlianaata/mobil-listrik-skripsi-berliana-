@@ -97,13 +97,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if ($edit === null && !empty($_GET['edit'])) {
-    $edit = fetchOne("SELECT * FROM kendaraan_ev WHERE id = ?", [(int)$_GET['edit']], 'i');
+if ($edit === null && paramInt($_GET, 'edit') > 0) {
+    $edit = fetchOne("SELECT * FROM kendaraan_ev WHERE id = ?", [paramInt($_GET, 'edit')], 'i');
 }
 
-// ─── Daftar + pencarian + pagination ───
-$q       = trim($_GET['q'] ?? '');
-$page    = max(1, (int)($_GET['page'] ?? 1));
+// --- Daftar + pencarian + pagination ---
+$q       = paramTeks($_GET, 'q');
+$page    = max(1, paramInt($_GET, 'page', 1));
 $perPage = 20;
 $where   = $q !== '' ? "WHERE brand LIKE ? OR model LIKE ?" : '';
 $params  = $q !== '' ? ["%$q%", "%$q%"] : [];

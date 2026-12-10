@@ -76,7 +76,7 @@ function pakarHitung(bool $denganTopsis = true): array {
 
     if (!$denganTopsis) return $out;
 
-    // ─── TOPSIS pakar: seluruh alternatif aktif, tanpa filter pengguna (ranking umum) ───
+    // --- TOPSIS pakar: seluruh alternatif aktif, tanpa filter pengguna (ranking umum) ---
     $kol = array_column($kr, 'kolom_db');
     $alt = fetchAll("SELECT * FROM kendaraan_ev WHERE status = 'aktif' ORDER BY id");
     $X = []; $nama = []; $kodeAlt = []; $idAlt = [];
@@ -208,9 +208,9 @@ function pakarDetail(array $p): array {
             'CC' => $t['CC'], 'rank' => $t['rank']];
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // PENYIMPANAN HASIL PAKAR (versi + riwayat)
-// ─────────────────────────────────────────
+// -----------------------------------------
 function pakarPastikanTabel(): void {
     static $sudah = false;
     if ($sudah) return;
