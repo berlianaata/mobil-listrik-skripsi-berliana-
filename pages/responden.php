@@ -40,20 +40,21 @@ function hitungAHP(array $kodeList, array $matriks): array {
     return $ahp->hitung();
 }
 
-// ─── PROSES FORM ───
+// --- PROSES FORM ---
 $errForm = []; $posted = []; $idEdit = 0;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $aksi = $_POST['aksi'] ?? '';
+    $aksi = paramTeks($_POST, 'aksi');
 
     if ($aksi === 'simpan') {
-        $id      = (int)($_POST['id'] ?? 0);
-        $nama    = trim($_POST['nama'] ?? '');
-        $jabatan = trim($_POST['jabatan'] ?? '');
+        $id      = paramInt($_POST, 'id');
+        $nama    = paramTeks($_POST, 'nama', '', 1000);
+        $jabatan = paramTeks($_POST, 'jabatan', '', 1000);
+        $isian   = paramDaftar($_POST, 'v');
         $nilai   = [];
         $kosong  = []; $invalid = [];
         foreach ($pasangan as $idx => [$pi, $pj]) {
-            $mentah = trim((string)($_POST['v'][$idx] ?? ''));
+            $mentah = paramTeks($isian, $idx, '', 50);
             $posted[$idx] = $mentah;
             $label = $kodeList[$pi] . ' dibanding ' . $kodeList[$pj];
             if ($mentah === '') { $kosong[] = $label; continue; }
@@ -62,6 +63,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nilai[] = (float)$v;
         }
         $idEdit = $id;
+        if (mb_strlen($nama) > 100 || mb_strlen($jabatan) > 100 || adaKarakterKontrol($nama) || adaKarakterKontrol($jabatan)) {
+            $errForm[] = 'Nama dan jabatan responden maksimal 100 karakter dan tidak boleh memuat karakter kontrol.';
+        }
         if ($nama === '') {
             $errForm[] = 'Nama responden wajib diisi.';
         }
@@ -89,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     : 'Responden disimpan, tetapi penilaian TIDAK KONSISTEN (CR = ' . round($cr, 4) . ' > 0,1) dan tidak ikut digabung. Mohon minta responden menilai ulang.');
         }
     } elseif ($aksi === 'hapus') {
-        executeQuery("DELETE FROM responden_ahp WHERE id = ?", [(int)($_POST['id'] ?? 0)], 'i');
+        executeQuery("DELETE FROM responden_ahp WHERE id = ?", [paramInt($_POST, 'id')], 'i');
         setFlash('success', 'Responden dihapus.');
     }
     if (!$errForm) {
@@ -98,14 +102,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ─── DATA ───
+// --- DATA ---
 $responden = fetchAll("SELECT * FROM responden_ahp ORDER BY id");
 $edit = null;
 if ($errForm && $idEdit > 0) {
     $edit = fetchOne("SELECT * FROM responden_ahp WHERE id = ?", [$idEdit], 'i');
     if ($edit) $edit['nilai'] = json_decode($edit['nilai_json'], true);
-} elseif (isset($_GET['edit'])) {
-    $edit = fetchOne("SELECT * FROM responden_ahp WHERE id = ?", [(int)$_GET['edit']], 'i');
+} elseif (paramInt($_GET, 'edit') > 0) {
+    $edit = fetchOne("SELECT * FROM responden_ahp WHERE id = ?", [paramInt($_GET, 'edit')], 'i');
     if ($edit) $edit['nilai'] = json_decode($edit['nilai_json'], true);
 }
 

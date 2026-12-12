@@ -15,8 +15,8 @@ $pageTitle = 'Validasi Perhitungan';
 $p      = pakarHitung();
 $butir  = pakarButir($p);
 
-// ─── Unduh templat: hanya kode dan keterangan butir, TANPA nilai website ───
-if (($_GET['unduh'] ?? '') === 'templat') {
+// --- Unduh templat: hanya kode dan keterangan butir, TANPA nilai website ---
+if (paramTeks($_GET, 'unduh') === 'templat') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="templat_validasi_excel.csv"');
     echo "\xEF\xBB\xBF";
@@ -31,7 +31,7 @@ $hasil = null; $galat = []; $tidakDikenal = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
     $berkas = $_FILES['berkas'] ?? null;
-    if (!$berkas || $berkas['error'] === UPLOAD_ERR_NO_FILE) {
+    if (!$berkas || !is_string($berkas['name'] ?? null) || $berkas['error'] === UPLOAD_ERR_NO_FILE) {
         $galat[] = 'Pilih berkas CSV hasil perhitungan Excel terlebih dahulu.';
     } elseif ($berkas['error'] !== UPLOAD_ERR_OK) {
         $galat[] = 'Berkas gagal diunggah (kode ' . (int)$berkas['error'] . ').';

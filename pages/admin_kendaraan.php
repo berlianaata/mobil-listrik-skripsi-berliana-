@@ -13,8 +13,8 @@ $edit      = null;
 // Kolom kriteria + metadata yang dapat diisi lewat form
 function validasiKendaraan(array $in, array &$errors): array {
     $d = [];
-    $d['brand'] = trim($in['brand'] ?? '');
-    $d['model'] = trim($in['model'] ?? '');
+    $d['brand'] = paramTeks($in, 'brand', '', 1000);
+    $d['model'] = paramTeks($in, 'model', '', 1000);
     if ($d['brand'] === '' || mb_strlen($d['brand']) > 30) $errors[] = 'Merek wajib diisi (maks. 30 karakter).';
     if ($d['model'] === '' || mb_strlen($d['model']) > 60) $errors[] = 'Model wajib diisi (maks. 60 karakter).';
 
@@ -27,7 +27,7 @@ function validasiKendaraan(array $in, array &$errors): array {
         'seats'                => ['Jumlah kursi', 1, 30, false],
     ];
     foreach ($aturan as $kol => [$label, $min, $max, $desimal]) {
-        $raw = $in[$kol] ?? '';
+        $raw = paramTeks($in, $kol, '', 50);
         $v   = filter_var($raw, FILTER_VALIDATE_FLOAT);
         if ($v === false || $v < $min || $v > $max) {
             $errors[] = "$label harus berupa angka $min – $max.";
@@ -36,22 +36,23 @@ function validasiKendaraan(array $in, array &$errors): array {
             $d[$kol] = $desimal ? round($v, 2) : (int)round($v);
         }
     }
-    $d['tipe_penggunaan'] = in_array($in['tipe_penggunaan'] ?? '', ['pribadi','kantor'], true) ? $in['tipe_penggunaan'] : '';
+    $d['tipe_penggunaan'] = paramTeks($in, 'tipe_penggunaan');
+    if (!in_array($d['tipe_penggunaan'], ['pribadi', 'kantor'], true)) $d['tipe_penggunaan'] = '';
     if ($d['tipe_penggunaan'] === '') $errors[] = 'Kebutuhan harus Pribadi atau Kantor/Niaga.';
-    $d['tipe_bodi'] = trim($in['tipe_bodi'] ?? '');
+    $d['tipe_bodi'] = paramTeks($in, 'tipe_bodi', '', 1000);
     if (mb_strlen($d['tipe_bodi']) > 20) $errors[] = 'Jenis bodi maksimal 20 karakter.';
-    $d['foto_url'] = trim($in['foto_url'] ?? '');
+    $d['foto_url'] = paramTeks($in, 'foto_url', '', 1000);
     if ($d['foto_url'] !== '' && (!preg_match('~^https?://~i', $d['foto_url']) || mb_strlen($d['foto_url']) > 255)) $errors[] = 'Link foto harus diawali http(s):// dan maksimal 255 karakter.';
-    $d['source_url'] = trim($in['source_url'] ?? '');
+    $d['source_url'] = paramTeks($in, 'source_url', '', 1000);
     if (mb_strlen($d['source_url']) > 150) $errors[] = 'Link sumber maksimal 150 karakter.';
-    $d['status'] = ($in['status'] ?? 'aktif') === 'nonaktif' ? 'nonaktif' : 'aktif';
+    $d['status'] = paramTeks($in, 'status', 'aktif') === 'nonaktif' ? 'nonaktif' : 'aktif';
     return $d;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $aksi = $_POST['aksi'] ?? '';
-    $id   = (int)($_POST['id'] ?? 0);
+    $aksi = paramTeks($_POST, 'aksi');
+    $id   = paramInt($_POST, 'id');
 
     if ($aksi === 'simpan') {
         $d = validasiKendaraan($_POST, $errors);
@@ -97,13 +98,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if ($edit === null && !empty($_GET['edit'])) {
-    $edit = fetchOne("SELECT * FROM kendaraan_ev WHERE id = ?", [(int)$_GET['edit']], 'i');
+if ($edit === null && paramInt($_GET, 'edit') > 0) {
+    $edit = fetchOne("SELECT * FROM kendaraan_ev WHERE id = ?", [paramInt($_GET, 'edit')], 'i');
 }
 
-// ─── Daftar + pencarian + pagination ───
-$q       = trim($_GET['q'] ?? '');
-$page    = max(1, (int)($_GET['page'] ?? 1));
+// --- Daftar + pencarian + pagination ---
+$q       = paramTeks($_GET, 'q');
+$page    = max(1, paramInt($_GET, 'page', 1));
 $perPage = 20;
 $where   = $q !== '' ? "WHERE brand LIKE ? OR model LIKE ?" : '';
 $params  = $q !== '' ? ["%$q%", "%$q%"] : [];

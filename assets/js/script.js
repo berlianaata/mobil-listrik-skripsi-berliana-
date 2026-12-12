@@ -5,9 +5,9 @@
 
 'use strict';
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // DOM READY
-// ─────────────────────────────────────────
+// -----------------------------------------
 document.addEventListener('DOMContentLoaded', function () {
     initSidebarToggle();
     initTabSystem();
@@ -19,9 +19,9 @@ document.addEventListener('DOMContentLoaded', function () {
     initTooltips();
 });
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // SIDEBAR TOGGLE (Mobile)
-// ─────────────────────────────────────────
+// -----------------------------------------
 function initSidebarToggle() {
     const toggle  = document.querySelector('.sidebar-toggle');
     const sidebar = document.getElementById('sidebar');
@@ -49,9 +49,9 @@ function initSidebarToggle() {
     });
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // TAB SYSTEM
-// ─────────────────────────────────────────
+// -----------------------------------------
 function initTabSystem() {
     // Global tab handler (untuk halaman yang tidak punya inline showTab)
     window.showTab = function (tabId, btn) {
@@ -70,9 +70,9 @@ function initTabSystem() {
     };
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // SCROLL ANIMATIONS
-// ─────────────────────────────────────────
+// -----------------------------------------
 function initAnimations() {
     if (!window.IntersectionObserver) return;
 
@@ -91,9 +91,9 @@ function initAnimations() {
     });
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // PROGRESS BARS ANIMATION
-// ─────────────────────────────────────────
+// -----------------------------------------
 function initProgressBars() {
     if (!window.IntersectionObserver) return;
 
@@ -116,9 +116,9 @@ function initProgressBars() {
     });
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // AHP MATRIX HELPERS
-// ─────────────────────────────────────────
+// -----------------------------------------
 function initMatrixHelpers() {
     // Update sel resiprokal otomatis
     document.querySelectorAll('.matrix-input').forEach(inp => {
@@ -182,9 +182,9 @@ window.isiContoh = function () {
     showToast('Contoh nilai berhasil diisi! Klik "Hitung Bobot AHP" untuk memproses.', 'success');
 };
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // AUTO-HIDE ALERT
-// ─────────────────────────────────────────
+// -----------------------------------------
 function initAutoHideAlert() {
     document.querySelectorAll('.alert').forEach(alert => {
         if (alert.classList.contains('alert-success')) {
@@ -198,9 +198,9 @@ function initAutoHideAlert() {
     });
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // FORM VALIDATION
-// ─────────────────────────────────────────
+// -----------------------------------------
 function initFormValidation() {
     // Validasi form AHP: pastikan semua input terisi
     const formAHP = document.getElementById('formAHP');
@@ -238,18 +238,18 @@ function initFormValidation() {
     }
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // TOOLTIPS
-// ─────────────────────────────────────────
+// -----------------------------------------
 function initTooltips() {
     document.querySelectorAll('[title]').forEach(el => {
         // Simple native title is fine; can upgrade to custom later
     });
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // TOAST NOTIFICATION
-// ─────────────────────────────────────────
+// -----------------------------------------
 function showToast(message, type = 'info', duration = 3500) {
     const existing = document.getElementById('toast-container');
     if (existing) existing.remove();
@@ -303,16 +303,16 @@ toastStyle.textContent = `
 `;
 document.head.appendChild(toastStyle);
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // PRINT HELPER
-// ─────────────────────────────────────────
+// -----------------------------------------
 window.printLaporan = function () {
     window.print();
 };
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // KONFIRMASI HAPUS
-// ─────────────────────────────────────────
+// -----------------------------------------
 document.querySelectorAll('[data-confirm]').forEach(el => {
     el.addEventListener('click', function (e) {
         const msg = this.dataset.confirm || 'Apakah Anda yakin?';
@@ -320,9 +320,9 @@ document.querySelectorAll('[data-confirm]').forEach(el => {
     });
 });
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // UTILITY
-// ─────────────────────────────────────────
+// -----------------------------------------
 function formatNumber(num, decimals = 2) {
     return Number(num).toFixed(decimals);
 }

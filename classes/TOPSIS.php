@@ -29,9 +29,9 @@ class TOPSIS {
     private array  $CC;          // Nilai preferensi (closeness coefficient)
     private array  $ranking;     // Hasil ranking final
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // KONSTRUKTOR
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     /**
      * @param array $dataAlternatif  2D array [m][n] nilai numerik
@@ -56,9 +56,9 @@ class TOPSIS {
         $this->n       = count($bobot);
     }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // PERHITUNGAN UTAMA TOPSIS
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     public function hitung(): array {
         $this->langkah1_normalisasi();
@@ -71,9 +71,9 @@ class TOPSIS {
         return $this->getHasil();
     }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // LANGKAH-LANGKAH TOPSIS
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     /**
      * LANGKAH 1: Normalisasi Matriks Keputusan
@@ -208,9 +208,9 @@ class TOPSIS {
         }
     }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // GETTER HASIL
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     public function getHasil(): array {
         return [
@@ -247,9 +247,9 @@ class TOPSIS {
     public function getMatriksNormal(): array { return $this->R; }
     public function getMatriksBobot(): array  { return $this->V; }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // DETAIL STEP BY STEP (untuk halaman penjelasan)
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     public function getDetailSteps(): array {
         return [

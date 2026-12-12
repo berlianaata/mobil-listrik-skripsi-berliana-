@@ -11,8 +11,8 @@ $meId      = (int)$_SESSION['user_id'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $id   = (int)($_POST['id'] ?? 0);
-    $aksi = $_POST['aksi'] ?? '';
+    $id   = paramInt($_POST, 'id');
+    $aksi = paramTeks($_POST, 'aksi');
     if ($id === $meId) {
         setFlash('warning', 'Anda tidak dapat mengubah atau menghapus akun Anda sendiri di sini.');
     } elseif ($aksi === 'role' && $id > 0) {

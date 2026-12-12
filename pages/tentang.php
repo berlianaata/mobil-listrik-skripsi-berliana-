@@ -29,7 +29,7 @@ include __DIR__ . '/../includes/navbar.php';
   <button class="tab-btn" onclick="showTab('tab-referensi',this)">Referensi</button>
 </div>
 
-<!-- ═══ TAB AHP ═══ -->
+<!-- === TAB AHP === -->
 <div id="tab-ahp" class="tab-pane active fade-up">
   <div class="card mb-4">
     <div class="card-header"><h3>Analytic Hierarchy Process (AHP)</h3></div>
@@ -100,7 +100,7 @@ include __DIR__ . '/../includes/navbar.php';
   </div>
 </div>
 
-<!-- ═══ TAB TOPSIS ═══ -->
+<!-- === TAB TOPSIS === -->
 <div id="tab-topsis" class="tab-pane fade-up">
   <div class="card mb-4">
     <div class="card-header"><h3>TOPSIS (Technique for Order Preference by Similarity to Ideal Solution)</h3></div>
@@ -155,7 +155,7 @@ include __DIR__ . '/../includes/navbar.php';
   </div>
 </div>
 
-<!-- ═══ TAB KOMBINASI ═══ -->
+<!-- === TAB KOMBINASI === -->
 <div id="tab-kombinasi" class="tab-pane fade-up">
   <div class="card mb-4">
     <div class="card-header"><h3>Integrasi AHP dan TOPSIS</h3></div>
@@ -213,7 +213,7 @@ include __DIR__ . '/../includes/navbar.php';
   </div>
 </div>
 
-<!-- ═══ TAB KRITERIA ═══ -->
+<!-- === TAB KRITERIA === -->
 <div id="tab-kriteria" class="tab-pane fade-up">
   <div class="card mb-4">
     <div class="card-header"><h3>Kriteria Pemilihan EV</h3></div>
@@ -249,7 +249,7 @@ include __DIR__ . '/../includes/navbar.php';
   </div>
 </div>
 
-<!-- ═══ TAB REFERENSI ═══ -->
+<!-- === TAB REFERENSI === -->
 <div id="tab-referensi" class="tab-pane fade-up">
   <div class="card">
     <div class="card-header"><h3>Daftar Referensi</h3></div>

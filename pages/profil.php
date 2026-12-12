@@ -14,11 +14,11 @@ $okProfil  = ''; $okPw  = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_verify();
 
-// ─── Update Nama ───
-if (isset($_POST['action']) && $_POST['action'] === 'update_profil') {
-    $nama = trim($_POST['name'] ?? '');
-    if (strlen($nama) < 2) {
-        $errProfil = 'Nama minimal 2 karakter.';
+// --- Update Nama ---
+if (paramTeks($_POST, 'action') === 'update_profil') {
+    $nama = paramTeks($_POST, 'name', '', 1000);
+    if (mb_strlen($nama) < 2 || mb_strlen($nama) > 100 || adaKarakterKontrol($nama)) {
+        $errProfil = 'Nama harus 2 sampai 100 karakter dan tidak boleh memuat karakter kontrol.';
     } else {
         executeQuery("UPDATE users SET nama = ? WHERE id = ?", [$nama, $userId], 'si');
         $_SESSION['user_name'] = $nama;
@@ -27,26 +27,31 @@ if (isset($_POST['action']) && $_POST['action'] === 'update_profil') {
     }
 }
 
-// ─── Ubah Password ───
-if (isset($_POST['action']) && $_POST['action'] === 'ubah_pw') {
-    $pwLama  = $_POST['pw_lama']  ?? '';
-    $pwBaru  = $_POST['pw_baru']  ?? '';
-    $pwBaru2 = $_POST['pw_baru2'] ?? '';
+// --- Ubah Password ---
+if (paramTeks($_POST, 'action') === 'ubah_pw') {
+    $pwLama  = paramMentah($_POST, 'pw_lama');
+    $pwBaru  = paramMentah($_POST, 'pw_baru');
+    $pwBaru2 = paramMentah($_POST, 'pw_baru2');
 
     if (!verifyPassword($pwLama, $user['password'])) {
         $errPw = 'Kata sandi lama tidak sesuai.';
-    } elseif (strlen($pwBaru) < 6) {
-        $errPw = 'Kata sandi baru minimal 6 karakter.';
+    } elseif (strlen($pwBaru) < 6 || strlen($pwBaru) > 72) {
+        $errPw = 'Kata sandi baru harus 6 sampai 72 karakter.';
+    } elseif ($user['role'] === 'admin' && strlen($pwBaru) < 8) {
+        $errPw = 'Kata sandi administrator minimal 8 karakter.';
+    } elseif ($pwBaru === 'admin123') {
+        $errPw = 'Kata sandi ini sudah dikenal publik. Pilih kata sandi lain.';
     } elseif ($pwBaru !== $pwBaru2) {
         $errPw = 'Konfirmasi kata sandi baru tidak cocok.';
     } else {
         $hash = hashPassword($pwBaru);
         executeQuery("UPDATE users SET password = ? WHERE id = ?", [$hash, $userId], 'si');
+        unset($_SESSION['wajib_ganti_sandi']);
         $okPw = 'Kata sandi berhasil diubah.';
     }
 }
 
-// ─── Statistik personal ───
+// --- Statistik personal ---
 $totalHistory  = fetchOne("SELECT COUNT(*) c FROM history_perhitungan WHERE user_id = ?", [$userId], 'i')['c'] ?? 0;
 $konsistenCount= fetchOne("SELECT COUNT(*) c FROM history_perhitungan WHERE user_id = ? AND konsisten = 1", [$userId], 'i')['c'] ?? 0;
 $bergabung     = tglIndonesia($user['created_at']);

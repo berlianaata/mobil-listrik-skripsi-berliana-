@@ -13,8 +13,8 @@ $pageTitle = 'Hasil TOPSIS Pakar';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    if (($_POST['aksi'] ?? '') === 'simpan') {
-        $v = pakarSimpan(trim(substr($_POST['catatan'] ?? '', 0, 200)));
+    if (paramTeks($_POST, 'aksi') === 'simpan') {
+        $v = pakarSimpan(paramTeks($_POST, 'catatan', '', 200));
         if ($v) setFlash('success', "Hasil pakar disimpan sebagai versi $v. Versi sebelumnya tetap tersimpan di riwayat.");
         else    setFlash('warning', 'Belum ada responden konsisten, sehingga hasil pakar belum bisa disimpan.');
     }
@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $p = pakarHitung();
-$lihat = isset($_GET['versi']) ? (int)$_GET['versi'] : 0;
+$lihat = paramInt($_GET, 'versi');
 $versiRow = null; $d = null; $judulSumber = 'Perhitungan saat ini (belum disimpan)';
 if ($lihat > 0) {
     $versiRow = fetchOne("SELECT a.*, t.detail_json FROM hasil_ahp_pakar a JOIN hasil_topsis_pakar t ON t.hasil_ahp_id = a.id WHERE a.versi = ?", [$lihat], 'i');

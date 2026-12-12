@@ -224,13 +224,14 @@ INSERT IGNORE INTO kriteria (kode, nama, kolom_db, tipe, bobot_default, satuan, 
  'Lama pengisian cepat DC sesuai data. Semakin singkat semakin baik (cost). Kolom DB: waktu_isi_menit');
 
 -- ============================================================
--- DATA: Akun Admin Default
--- Email   : admin@spkev.com
--- Password: admin123
--- Hash    : SHA256(password + 'spk_ev_salt_2024')
+-- DATA: Akun Administrator
+-- Akun dibuat TANPA sandi yang dapat dipakai (kolom password bukan hash sah),
+-- sehingga tidak ada sandi bawaan yang bisa ditebak.
+-- Setelah impor, atur sandi lewat terminal:
+--     C:\xampp\php\php.exe C:\xampp\htdocs\spk_ev\config\atur_admin.php
 -- ============================================================
 INSERT IGNORE INTO users (nama, email, password, role) VALUES
-('Administrator', 'admin@spkev.com', '$2y$10$pAeHMOtOOfQKAO3tnKEZz.laD98NKBBE7VLhma5JGJYLWfchKyk22', 'admin');
+('Administrator', 'admin@spkev.com', '!BELUM-DIATUR', 'admin');
 
 -- ============================================================
 -- DATA: Kendaraan Listrik (43 model, Oto.com via Kaggle arsan5623)
@@ -326,3 +327,17 @@ UPDATE kendaraan_ev SET harga_min=1500, harga_maks=1500, baterai_min=84, baterai
 UPDATE kendaraan_ev SET harga_min=698, harga_maks=698, baterai_min=82.88, baterai_maks=82.88, range_min=415, range_maks=415, daya_min_kw=169.3, daya_maks_kw=169.3, varian_json='[{"nama":"Farizon SV EV","harga":698}]', warna='White' WHERE brand='Farizon' AND model='SV';
 UPDATE kendaraan_ev SET harga_min=389, harga_maks=389, baterai_min=60.13, baterai_maks=60.13, range_min=400, range_maks=400, daya_min_kw=149.9, daya_maks_kw=149.9, varian_json='[{"nama":"EV","harga":389}]', warna='Jet Black, Infinity Blanc, Zenith Grey' WHERE brand='VinFast' AND model='Limo Green';
 UPDATE kendaraan_ev SET harga_min=323.3, harga_maks=323.3, baterai_min=20.1, baterai_maks=20.1, range_min=180, range_maks=180, daya_min_kw=30.6, daya_maks_kw=30.6, varian_json='[{"nama":"Two-Seater Blind Van","harga":323.3}]', warna='White' WHERE brand='Mitsubishi' AND model='L100 EV';
+
+-- ============================================================
+-- TABEL: percobaan_login
+-- Mencatat login gagal untuk membatasi tebak sandi (lihat includes/functions.php).
+-- Tabel ini juga dibuat otomatis oleh aplikasi bila belum ada.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS percobaan_login (
+    id    INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(100) NOT NULL,
+    ip    VARCHAR(45)  NOT NULL,
+    waktu TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_email_waktu (email, waktu),
+    INDEX idx_ip_waktu (ip, waktu)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

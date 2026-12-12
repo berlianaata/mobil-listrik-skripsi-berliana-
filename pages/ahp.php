@@ -14,16 +14,16 @@ $n         = count($kriteria);
 $hasil     = null;
 $error     = '';
 
-// ─── Ambil matriks tersimpan ───
+// --- Ambil matriks tersimpan ---
 $matriksSimpan = [];
 $dbMatrix      = getMatriksAHP($userId);
 foreach ($dbMatrix as $row) {
     $matriksSimpan[$row['kriteria_i']][$row['kriteria_j']] = (float)$row['nilai'];
 }
 
-// ─── Bobot pakar (opsional) ───
+// --- Bobot pakar (opsional) ---
 $pakar = bobotPakar();
-if ($pakar && ($_GET['isi'] ?? '') === 'pakar' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+if ($pakar && paramTeks($_GET, 'isi') === 'pakar' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     // Hanya mengisi formulir (belum disimpan) agar pengguna dapat menyesuaikan
     $matriksSimpan = [];
     foreach ($pakar['matriks'] as $i => $baris) {
@@ -31,16 +31,18 @@ if ($pakar && ($_GET['isi'] ?? '') === 'pakar' && $_SERVER['REQUEST_METHOD'] !==
     }
 }
 
-// ─── PROSES SUBMIT ───
+// --- PROSES SUBMIT ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
     $ahp = new AHP(array_column($kriteria, 'kode'));
 
     // Bangun matriks dari POST (nilai dipakai apa adanya; tidak dipaksa/dibulatkan secara diam-diam)
     $matInput = []; $errAhp = []; $nilaiOk = [];
+    $isian = paramDaftar($_POST, 'm');
     for ($i = 0; $i < $n; $i++) {
+        $baris = paramDaftar($isian, $i);
         for ($j = $i + 1; $j < $n; $j++) {
-            $mentah = trim((string)($_POST['m'][$i][$j] ?? ''));
+            $mentah = paramTeks($baris, $j, '', 50);
             $label  = $kriteria[$i]['kode'] . ' dibanding ' . $kriteria[$j]['kode'];
             $v = str_replace(',', '.', $mentah);
             if ($mentah === '') { $errAhp[] = "$label belum diisi"; continue; }
@@ -97,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// ─── Ambil bobot tersimpan ───
+// --- Ambil bobot tersimpan ---
 $bobotSimpan = getBobotAHP($userId);
 
 include __DIR__ . '/../includes/header.php';
@@ -244,7 +246,7 @@ include __DIR__ . '/../includes/navbar.php';
         </button>
         <?php if (!empty($bobotSimpan)): ?>
           <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-secondary">
-            Lanjut ke TOPSIS →
+            Lanjut ke TOPSIS 
           </a>
         <?php endif; ?>
       </div>
@@ -374,7 +376,7 @@ CR    = CI / RI  =  <?=$hasil['CI']?> / <?=$hasil['RI']?>  =  <?=$hasil['CR']?>
     <?php if ($hasil['konsisten']): ?>
     <div style="margin-top:20px;padding-top:20px;border-top:1px solid var(--border);text-align:right">
       <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-primary btn-lg">
-        Lanjut ke Perhitungan TOPSIS →
+        Lanjut ke Perhitungan TOPSIS 
       </a>
     </div>
     <?php endif; ?>
@@ -408,7 +410,7 @@ CR    = CI / RI  =  <?=$hasil['CI']?> / <?=$hasil['RI']?>  =  <?=$hasil['CR']?>
     </div>
     <div style="text-align:right">
       <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-primary">
-        Lanjut ke TOPSIS →
+        Lanjut ke TOPSIS 
       </a>
     </div>
   </div>
@@ -416,7 +418,7 @@ CR    = CI / RI  =  <?=$hasil['CI']?> / <?=$hasil['RI']?>  =  <?=$hasil['CR']?>
 <?php endif; ?>
 
 <script>
-// ─── Update sel resiprokal ───
+// --- Update sel resiprokal ---
 function updateRecipr(i, j) {
   const inp = document.getElementById('m_' + i + '_' + j);
   const val = parseFloat(inp.value);

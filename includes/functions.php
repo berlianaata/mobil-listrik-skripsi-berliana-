@@ -1,34 +1,65 @@
 <?php
 // ============================================================
 // FILE: includes/functions.php
-// FUNGSI: Kumpulan fungsi helper utama aplikasi
+// FUNGSI: Kumpulan fungsi bantu utama aplikasi (sesi, autentikasi,
+//         keamanan, akses database, riwayat, dan ekspor CSV)
 // ============================================================
 
 require_once __DIR__ . '/icons.php';
+require_once __DIR__ . '/../config/database.php';
 
 if (session_status() === PHP_SESSION_NONE) {
+    ini_set('session.use_strict_mode', '1');
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure'   => !empty($_SERVER['HTTPS']),
+        'secure'   => spkevHttps(),
     ]);
     session_start();
 }
-require_once __DIR__ . '/../config/database.php';
 
-// ─────────────────────────────────────────
-// AUTH HELPERS
-// ─────────────────────────────────────────
+// ------------------------------------------------------------
+// AUTENTIKASI DAN HAK AKSES
+// ------------------------------------------------------------
+
+// Data pengguna yang sedang login dimuat dari database pada setiap permintaan,
+// sehingga akun yang dihapus atau perannya diubah admin langsung berlaku.
+function sesiPengguna() {
+    static $pengguna = false;
+    if ($pengguna !== false) {
+        return $pengguna;
+    }
+    $pengguna = null;
+    if (isset($_SESSION['user_id'])) {
+        $baris = fetchOne("SELECT id, nama, email, role FROM users WHERE id = ?",
+                          [(int)$_SESSION['user_id']], 'i');
+        if ($baris) {
+            $_SESSION['user_name'] = $baris['nama'];
+            $_SESSION['user_role'] = $baris['role'];
+            $pengguna = $baris;
+        } else {
+            $_SESSION = [];
+        }
+    }
+    return $pengguna;
+}
 
 function isLoggedIn() {
-    return isset($_SESSION['user_id']);
+    return sesiPengguna() !== null;
 }
 
 function requireLogin() {
     if (!isLoggedIn()) {
         header('Location: ' . APP_URL . '/auth/login.php');
+        exit;
+    }
+    // Admin yang masih memakai sandi bawaan wajib menggantinya lebih dulu.
+    if (!empty($_SESSION['wajib_ganti_sandi'])
+        && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'profil.php') {
+        setFlash('warning', 'Sandi bawaan harus diganti sebelum Anda dapat memakai fitur lain.');
+        header('Location: ' . APP_URL . '/pages/profil.php');
         exit;
     }
 }
@@ -46,7 +77,8 @@ function currentUser() {
 }
 
 function isAdmin() {
-    return isLoggedIn() && ($_SESSION['user_role'] ?? '') === 'admin';
+    $pengguna = sesiPengguna();
+    return $pengguna !== null && $pengguna['role'] === 'admin';
 }
 
 function requireAdmin() {
@@ -59,8 +91,8 @@ function requireAdmin() {
     }
 }
 
-// Password: bcrypt (password_hash). Hash lama SHA-256 tetap bisa login
-// dan otomatis di-upgrade ke bcrypt (lihat auth/login.php).
+// Sandi disimpan dengan bcrypt (password_hash). Hash lama SHA-256 tetap bisa
+// dipakai login dan otomatis diperbarui ke bcrypt (lihat auth/login.php).
 function hashPassword($pw) {
     return password_hash($pw, PASSWORD_BCRYPT);
 }
@@ -76,9 +108,86 @@ function verifyPassword($pw, $hash) {
     return password_verify($pw, $hash);
 }
 
-// ─────────────────────────────────────────
+// ------------------------------------------------------------
+// PEMBATASAN PERCOBAAN LOGIN
+// Setelah BATAS_GAGAL kali gagal dalam JENDELA_MENIT menit, login ditunda.
+// Dihitung per email dan per alamat IP; tabel dibuat otomatis bila belum ada.
+// ------------------------------------------------------------
+
+const LOGIN_BATAS_GAGAL   = 5;
+const LOGIN_BATAS_IP      = 25;
+const LOGIN_JENDELA_MENIT = 15;
+
+function alamatIpKlien() {
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    // Di belakang ngrok, alamat asli pengunjung ada pada X-Forwarded-For.
+    if (spkevDariProxyLokal() && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $kandidat = trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+        if (filter_var($kandidat, FILTER_VALIDATE_IP)) {
+            $ip = $kandidat;
+        }
+    }
+    return $ip;
+}
+
+function siapkanTabelPercobaanLogin() {
+    static $siap = false;
+    if ($siap) return;
+    // Pengecekan memakai SHOW TABLES agar pengguna database berhak minimal tetap bisa bekerja
+    // setelah tabel dibuat (lewat init.sql atau otomatis oleh akun yang berhak CREATE).
+    if (fetchOne("SHOW TABLES LIKE 'percobaan_login'")) {
+        $siap = true;
+        return;
+    }
+    db()->query("CREATE TABLE IF NOT EXISTS percobaan_login (
+        id    INT AUTO_INCREMENT PRIMARY KEY,
+        email VARCHAR(100) NOT NULL,
+        ip    VARCHAR(45)  NOT NULL,
+        waktu TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_email_waktu (email, waktu),
+        INDEX idx_ip_waktu (ip, waktu)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    $siap = true;
+}
+
+// Mengembalikan jumlah menit sisa penundaan, atau 0 bila login boleh dicoba.
+function sisaMenitTunda($email) {
+    siapkanTabelPercobaanLogin();
+    $email = mb_strtolower(mb_substr($email, 0, 100));
+    $ip    = alamatIpKlien();
+    $jendela = LOGIN_JENDELA_MENIT;
+
+    foreach ([['email', $email, LOGIN_BATAS_GAGAL], ['ip', $ip, LOGIN_BATAS_IP]] as [$kolom, $nilai, $batas]) {
+        $baris = fetchOne(
+            "SELECT COUNT(*) AS jml, MIN(waktu) AS tertua FROM percobaan_login
+             WHERE $kolom = ? AND waktu > (NOW() - INTERVAL $jendela MINUTE)",
+            [$nilai], 's'
+        );
+        if ((int)$baris['jml'] >= $batas) {
+            $sisa = fetchOne("SELECT TIMESTAMPDIFF(SECOND, NOW(), ? + INTERVAL $jendela MINUTE) AS detik",
+                             [$baris['tertua']], 's');
+            return max(1, (int)ceil(((int)$sisa['detik']) / 60));
+        }
+    }
+    return 0;
+}
+
+function catatLoginGagal($email) {
+    siapkanTabelPercobaanLogin();
+    executeQuery("INSERT INTO percobaan_login (email, ip) VALUES (?, ?)",
+                 [mb_strtolower(mb_substr($email, 0, 100)), alamatIpKlien()], 'ss');
+    executeQuery("DELETE FROM percobaan_login WHERE waktu < (NOW() - INTERVAL 1 DAY)");
+}
+
+function hapusCatatanLogin($email) {
+    siapkanTabelPercobaanLogin();
+    executeQuery("DELETE FROM percobaan_login WHERE email = ?",
+                 [mb_strtolower(mb_substr($email, 0, 100))], 's');
+}
+
+// -----------------------------------------
 // CSRF
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function csrf_token() {
     if (empty($_SESSION['csrf'])) {
@@ -93,33 +202,86 @@ function csrf_field() {
 
 function csrf_verify($token = null) {
     $token = $token ?? ($_POST['csrf'] ?? '');
-    if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string)$token)) {
-        http_response_code(419);
+    if (empty($_SESSION['csrf']) || !is_string($token) || !hash_equals($_SESSION['csrf'], $token)) {
+        http_response_code(403);
         die('Sesi formulir tidak valid atau kedaluwarsa. Silakan muat ulang halaman dan coba lagi.');
     }
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // SANITASI & VALIDASI
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function clean($val) {
+    if (!is_scalar($val) && $val !== null) {
+        return '';
+    }
     return htmlspecialchars(trim((string)$val), ENT_QUOTES, 'UTF-8');
 }
 
-function safeFloat($val, $default = 0) {
-    $v = filter_var($val, FILTER_VALIDATE_FLOAT);
-    return ($v !== false) ? $v : $default;
+// Mengambil parameter sebagai teks. Nilai berbentuk array (?x[]=1) diabaikan
+// agar tidak menyebabkan galat; panjang dibatasi.
+function paramTeks(array $sumber, $kunci, $bawaan = '', $maks = 100) {
+    $nilai = $sumber[$kunci] ?? $bawaan;
+    if (!is_string($nilai)) {
+        return $bawaan;
+    }
+    return mb_substr(trim($nilai), 0, $maks);
 }
 
-function safeInt($val, $default = 0) {
-    $v = filter_var($val, FILTER_VALIDATE_INT);
-    return ($v !== false) ? (int)$v : $default;
+// True bila teks mengandung karakter kontrol (baris baru, tab, NUL, dan sejenisnya).
+function adaKarakterKontrol($teks) {
+    return preg_match('/[\x00-\x1F\x7F]/', (string)$teks) === 1;
 }
 
-// ─────────────────────────────────────────
+// Memisahkan nama alternatif ("Merek Model") menjadi [merek, model].
+// Merek yang terdiri dari beberapa kata (misalnya "Mercedes Benz") dikenali dari
+// daftar merek di database; bila tidak cocok, dipisah pada spasi pertama.
+function pecahNamaKendaraan($nama) {
+    static $merek = null;
+    $nama = (string)$nama;
+    if ($merek === null) {
+        $merek = [];
+        foreach (fetchAll("SELECT DISTINCT brand FROM kendaraan_ev WHERE brand LIKE '% %'") as $b) {
+            $merek[] = $b['brand'];
+        }
+        usort($merek, fn($a, $b) => strlen($b) <=> strlen($a));
+    }
+    foreach ($merek as $m) {
+        if (strncmp($nama, $m . ' ', strlen($m) + 1) === 0) {
+            return [$m, substr($nama, strlen($m) + 1)];
+        }
+    }
+    $p = explode(' ', $nama, 2);
+    return [$p[0], $p[1] ?? ''];
+}
+
+// Mengambil nilai teks apa adanya (tanpa trim dan tanpa dipotong), misalnya kata sandi.
+// Nilai yang bukan teks menjadi string kosong.
+function paramMentah(array $sumber, $kunci) {
+    $nilai = $sumber[$kunci] ?? '';
+    return is_string($nilai) ? $nilai : '';
+}
+
+// Mengambil daftar (array) dari formulir; bila bukan array hasilnya array kosong.
+function paramDaftar(array $sumber, $kunci) {
+    $nilai = $sumber[$kunci] ?? [];
+    return is_array($nilai) ? $nilai : [];
+}
+
+// Mengambil parameter sebagai bilangan bulat; selain bilangan bulat dianggap $bawaan.
+function paramInt(array $sumber, $kunci, $bawaan = 0) {
+    $nilai = $sumber[$kunci] ?? null;
+    if (!is_string($nilai) && !is_int($nilai)) {
+        return $bawaan;
+    }
+    $hasil = filter_var($nilai, FILTER_VALIDATE_INT);
+    return $hasil === false ? $bawaan : (int)$hasil;
+}
+
+// -----------------------------------------
 // DATABASE HELPERS
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function fetchAll($sql, $params = [], $types = '') {
     $conn = db();
@@ -150,26 +312,18 @@ function executeQuery($sql, $params = [], $types = '') {
     return $stmt->execute();
 }
 
-function lastInsertId() {
-    return db()->insert_id;
-}
-
-// ─────────────────────────────────────────
+// -----------------------------------------
 // KRITERIA HELPERS
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function getKriteria($aktifSaja = true) {
     $where = $aktifSaja ? 'WHERE aktif = 1' : '';
     return fetchAll("SELECT * FROM kriteria $where ORDER BY kode ASC");
 }
 
-function getKriteriaByKode($kode) {
-    return fetchOne("SELECT * FROM kriteria WHERE kode = ?", [$kode], 's');
-}
-
-// ─────────────────────────────────────────
+// -----------------------------------------
 // KENDARAAN HELPERS
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function getKendaraanFiltered($filter = [], $limit = 50) {
     $conn  = db();
@@ -232,9 +386,9 @@ function getFilterOptions() {
     ];
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // MATRIKS AHP HELPERS
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function getMatriksAHP($userId) {
     return fetchAll(
@@ -317,9 +471,9 @@ function saveBobotAHP($userId, $kriteriaId, $bobot, $lambdaMax, $ci, $cr, $konsi
     return $stmt->execute();
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // PREFERENSI USER
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function getPreferensiUser($userId) {
     return fetchOne(
@@ -350,11 +504,25 @@ function savePreferensiUser($userId, $data) {
     return $stmt->execute();
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // HISTORY PERHITUNGAN
-// ─────────────────────────────────────────
+// -----------------------------------------
 
+// Riwayat tidak disimpan ulang bila hasilnya sama persis dengan riwayat terakhir
+// (misalnya halaman TOPSIS dimuat ulang tanpa perubahan bobot atau filter).
 function saveHistory($userId, $data) {
+    $terakhir = fetchOne(
+        "SELECT filter_json, bobot_json, ranking_json, jumlah_alt
+         FROM history_perhitungan WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+        [$userId], 'i'
+    );
+    if ($terakhir
+        && $terakhir['filter_json']  === $data['filter_json']
+        && $terakhir['bobot_json']   === $data['bobot_json']
+        && $terakhir['ranking_json'] === $data['ranking_json']
+        && (int)$terakhir['jumlah_alt'] === (int)($data['jumlah_alt'] ?? 0)) {
+        return false;
+    }
     $conn = db();
     $stmt = $conn->prepare("
         INSERT INTO history_perhitungan
@@ -393,9 +561,9 @@ function getHistoryDetail($histId, $userId) {
     );
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // EKSPOR CSV (F-08)
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function exportRankingCsv($filename, array $ranking, array $bobot, array $meta = []) {
     header('Content-Type: text/csv; charset=UTF-8');
@@ -419,9 +587,9 @@ function exportRankingCsv($filename, array $ranking, array $bobot, array $meta =
     exit;
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // FLASH MESSAGE
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function setFlash($type, $msg) {
     $_SESSION['flash'] = ['type' => $type, 'msg' => $msg];
@@ -444,9 +612,9 @@ function showFlash() {
     echo "<div class=\"alert alert-{$f['type']}\" role=\"$role\">$icon " . clean($f['msg']) . "</div>";
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // FORMAT HELPERS
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function formatAngka($val, $desimal = 2) {
     return number_format((float)$val, $desimal, '.', ',');
@@ -492,9 +660,9 @@ function badgeKonsisten($cr) {
     return '<span class="badge badge-red">Tidak Konsisten (CR=' . formatAngka($cr,4) . ')</span>';
 }
 
-// ─────────────────────────────────────────
+// -----------------------------------------
 // STATISTIK DASHBOARD
-// ─────────────────────────────────────────
+// -----------------------------------------
 
 function getStatistikDB() {
     return [

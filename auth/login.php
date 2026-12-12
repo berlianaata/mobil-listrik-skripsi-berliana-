@@ -10,16 +10,24 @@ $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $email = trim($_POST['email'] ?? '');
-    $pw    = $_POST['password'] ?? '';
+    $email = paramTeks($_POST, 'email', '', 1000);
+    $pw    = paramMentah($_POST, 'password');
+
+    $menitTunda = $email !== '' ? sisaMenitTunda($email) : 0;
 
     if (!$email || !$pw) {
         $error = 'Email dan kata sandi harus diisi.';
+    } elseif (mb_strlen($email) > 100 || strlen($pw) > 200) {
+        $error = 'Email atau kata sandi salah.';
+    } elseif ($menitTunda > 0) {
+        $error = "Terlalu banyak percobaan login yang gagal. Coba lagi dalam $menitTunda menit.";
     } else {
         $user = fetchOne("SELECT * FROM users WHERE email = ?", [$email], 's');
         if (!$user || !verifyPassword($pw, $user['password'])) {
+            catatLoginGagal($email);
             $error = 'Email atau kata sandi salah.';
         } else {
+            hapusCatatanLogin($email);
             session_regenerate_id(true);
             if (isLegacyHash($user['password'])) {
                 executeQuery("UPDATE users SET password = ? WHERE id = ?",
@@ -28,6 +36,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_id']   = $user['id'];
             $_SESSION['user_name'] = $user['nama'];
             $_SESSION['user_role'] = $user['role'];
+            // Sandi bawaan lama (dari berkas SQL versi sebelumnya) tidak boleh dipakai terus.
+            if ($user['role'] === 'admin' && $pw === 'admin123') {
+                $_SESSION['wajib_ganti_sandi'] = true;
+            }
             header('Location: ' . APP_URL . '/pages/dashboard.php');
             exit;
         }

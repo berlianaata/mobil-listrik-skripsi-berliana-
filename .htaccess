@@ -1,0 +1,33 @@
+# ============================================================
+# Perlindungan folder aplikasi SPK-EV (Apache 2.4, XAMPP Windows)
+# Berlaku bila AllowOverride All aktif (lihat docs/apache/spk-ev-vhost.conf).
+# ============================================================
+
+# Daftar isi folder tidak boleh ditampilkan
+Options -Indexes
+DirectoryIndex index.php
+
+# Folder dan berkas tersembunyi (.git, .gitignore, dan sejenisnya) tampil sebagai 404
+RedirectMatch 404 "(^|/)\.(?!well-known)"
+
+# Berkas teknis dan dokumentasi tidak boleh diunduh pengunjung
+<FilesMatch "\.(sql|md|log|bak|ini|ps1|sh|lock|conf|dist|example\.php)$">
+    Require all denied
+</FilesMatch>
+
+# Galat PHP dicatat di log, tidak ditampilkan ke pengunjung
+<IfModule php_module>
+    php_flag display_errors off
+    php_flag log_errors on
+</IfModule>
+<IfModule php8_module>
+    php_flag display_errors off
+    php_flag log_errors on
+</IfModule>
+
+# Berkas statis (halaman PHP mengirim header keamanannya sendiri)
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|woff2)$">
+        Header always set X-Content-Type-Options "nosniff"
+    </FilesMatch>
+</IfModule>

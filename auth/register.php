@@ -11,17 +11,21 @@ $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
-    $name  = trim($_POST['name']  ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $pw1   = $_POST['password']  ?? '';
-    $pw2   = $_POST['password2'] ?? '';
+    $name  = paramTeks($_POST, 'name', '', 1000);
+    $email = paramTeks($_POST, 'email', '', 1000);
+    $pw1   = paramMentah($_POST, 'password');
+    $pw2   = paramMentah($_POST, 'password2');
 
     if (!$name || !$email || !$pw1 || !$pw2) {
         $error = 'Semua field harus diisi.';
+    } elseif (mb_strlen($name) < 2 || mb_strlen($name) > 100 || adaKarakterKontrol($name)) {
+        $error = 'Nama harus 2 sampai 100 karakter dan tidak boleh memuat karakter kontrol.';
+    } elseif (mb_strlen($email) > 100) {
+        $error = 'Email terlalu panjang (maksimal 100 karakter).';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $error = 'Format email tidak valid.';
-    } elseif (strlen($pw1) < 6) {
-        $error = 'Kata sandi minimal 6 karakter.';
+    } elseif (strlen($pw1) < 6 || strlen($pw1) > 72) {
+        $error = 'Kata sandi harus 6 sampai 72 karakter.';
     } elseif ($pw1 !== $pw2) {
         $error = 'Konfirmasi kata sandi tidak cocok.';
     } else {
@@ -87,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php endif; ?>
       <?php if ($success): ?>
         <div class="alert alert-success"><?= clean($success) ?>
-          <a href="<?= APP_URL ?>/auth/login.php" style="margin-left:8px;font-weight:600;color:inherit">→ Login</a>
+          <a href="<?= APP_URL ?>/auth/login.php" style="margin-left:8px;font-weight:600;color:inherit">Masuk</a>
         </div>
       <?php endif; ?>
 

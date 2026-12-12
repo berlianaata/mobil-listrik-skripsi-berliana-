@@ -9,10 +9,10 @@ requireLogin();
 $pageTitle = 'Riwayat Perhitungan';
 $userId    = $_SESSION['user_id'];
 
-// ─── Detail satu history ───
+// --- Detail satu history ---
 $detail = null;
-if (!empty($_GET['id'])) {
-    $detail = getHistoryDetail((int)$_GET['id'], $userId);
+if (paramInt($_GET, 'id') > 0) {
+    $detail = getHistoryDetail(paramInt($_GET, 'id'), $userId);
     if ($detail) {
         $detail['ranking_data'] = json_decode($detail['ranking_json'], true) ?? [];
         $detail['bobot_data']   = json_decode($detail['bobot_json'], true)   ?? [];
@@ -20,27 +20,27 @@ if (!empty($_GET['id'])) {
     }
 }
 
-// ─── Ekspor CSV riwayat ───
-if ($detail && ($_GET['export'] ?? '') === 'csv') {
+// --- Ekspor CSV riwayat ---
+if ($detail && paramTeks($_GET, 'export') === 'csv') {
     exportRankingCsv('riwayat_' . $detail['id'] . '.csv', $detail['ranking_data'],
         $detail['bobot_data'],
         ['Sesi' => $detail['nama_sesi'], 'Tanggal' => $detail['created_at'],
          'Jumlah Alternatif' => $detail['jumlah_alt'], 'CR' => $detail['cr_value']]);
 }
 
-// ─── Hapus history ───
-if (!empty($_GET['hapus']) && is_numeric($_GET['hapus'])) {
-    csrf_verify($_GET['t'] ?? '');
+// --- Hapus history ---
+if (paramInt($_GET, 'hapus') > 0) {
+    csrf_verify(paramTeks($_GET, 't', '', 100));
     executeQuery(
         "DELETE FROM history_perhitungan WHERE id = ? AND user_id = ?",
-        [(int)$_GET['hapus'], $userId], 'ii'
+        [paramInt($_GET, 'hapus'), $userId], 'ii'
     );
     setFlash('success', 'Riwayat berhasil dihapus.');
     header('Location: ' . APP_URL . '/pages/history.php');
     exit;
 }
 
-// ─── Semua history user ───
+// --- Semua history user ---
 $histories = getHistoryUser($userId, 50);
 
 include __DIR__ . '/../includes/header.php';
@@ -48,10 +48,10 @@ include __DIR__ . '/../includes/navbar.php';
 ?>
 
 <?php if ($detail): ?>
-<!-- ═══════ DETAIL VIEW ═══════ -->
+<!-- ======= DETAIL VIEW ======= -->
 <div style="margin-bottom:16px">
   <a href="<?= APP_URL ?>/pages/history.php" class="btn btn-outline btn-sm">
-    ← Kembali ke Riwayat
+ Kembali ke Riwayat
   </a>
 </div>
 
@@ -137,7 +137,6 @@ include __DIR__ . '/../includes/navbar.php';
       <div class="ranking-list">
         <?php foreach ($detail['ranking_data'] as $r):
           $medals  = [1=>'medal-1', 2=>'medal-2', 3=>'medal-3'];
-          $icons   = [1=>'', 2=>'', 3=>''];
           $classes = [1=>'r1', 2=>'r2', 3=>'r3'];
         ?>
         <div class="rank-card <?= $classes[$r['rank']] ?? '' ?>">
@@ -145,7 +144,7 @@ include __DIR__ . '/../includes/navbar.php';
             <?= (int)$r['rank'] ?>
           </div>
           <div class="rank-info">
-            <?php $p = explode(' ',$r['nama'],2); ?>
+            <?php $p = pecahNamaKendaraan($r['nama']); ?>
             <div class="rank-brand"><?= clean($p[0]) ?></div>
             <div class="rank-model"><?= clean($p[1] ?? '') ?></div>
             <div class="rank-specs">
@@ -172,7 +171,7 @@ include __DIR__ . '/../includes/navbar.php';
 </div>
 
 <?php else: ?>
-<!-- ═══════ LIST VIEW ═══════ -->
+<!-- ======= LIST VIEW ======= -->
 
 <div class="card fade-up">
   <div class="card-header">

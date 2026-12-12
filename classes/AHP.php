@@ -47,9 +47,9 @@ class AHP {
     private float  $RI;
     private bool   $konsisten;
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // KONSTRUKTOR
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     public function __construct(array $kriteria) {
         $this->kriteria = array_values($kriteria);
@@ -60,9 +60,9 @@ class AHP {
                             array_fill(0, $this->n, 1.0));
     }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // INPUT MATRIKS
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     /**
      * Set nilai perbandingan berpasangan (segitiga atas saja)
@@ -116,16 +116,16 @@ class AHP {
         }
     }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // PERHITUNGAN UTAMA AHP
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     /**
      * Hitung bobot, lambda max, CI, CR
      * @return array hasil lengkap
      */
     public function hitung(): array {
-        // ── LANGKAH 1: Jumlahkan setiap kolom ──
+        // -- LANGKAH 1: Jumlahkan setiap kolom --
         $this->jumlahKolom = array_fill(0, $this->n, 0.0);
         for ($j = 0; $j < $this->n; $j++) {
             for ($i = 0; $i < $this->n; $i++) {
@@ -133,7 +133,7 @@ class AHP {
             }
         }
 
-        // ── LANGKAH 2: Normalisasi matriks ──
+        // -- LANGKAH 2: Normalisasi matriks --
         $this->matriksNormal = [];
         for ($i = 0; $i < $this->n; $i++) {
             $this->matriksNormal[$i] = [];
@@ -145,7 +145,7 @@ class AHP {
             }
         }
 
-        // ── LANGKAH 3: Vektor bobot (rata-rata tiap baris) ──
+        // -- LANGKAH 3: Vektor bobot (rata-rata tiap baris) --
         $this->bobot = [];
         for ($i = 0; $i < $this->n; $i++) {
             $sum = 0;
@@ -155,31 +155,31 @@ class AHP {
             $this->bobot[$i] = $sum / $this->n;
         }
 
-        // ── LANGKAH 4: Hitung λ_max (Teknomo, 2006) ──
+        // -- LANGKAH 4: Hitung λ_max (Teknomo, 2006) --
         // λ_max = Σ_j ( jumlah kolom-j × bobot-j )
         $this->lambdaMax = 0.0;
         for ($j = 0; $j < $this->n; $j++) {
             $this->lambdaMax += $this->jumlahKolom[$j] * $this->bobot[$j];
         }
 
-        // ── LANGKAH 5: Consistency Index (CI) ──
+        // -- LANGKAH 5: Consistency Index (CI) --
         $this->CI = ($this->n > 1)
             ? ($this->lambdaMax - $this->n) / ($this->n - 1)
             : 0;
 
-        // ── LANGKAH 6: Random Index (RI) ──
+        // -- LANGKAH 6: Random Index (RI) --
         $this->RI = self::RI_TABLE[$this->n] ?? 1.49;
 
-        // ── LANGKAH 7: Consistency Ratio (CR) ──
+        // -- LANGKAH 7: Consistency Ratio (CR) --
         $this->CR        = ($this->RI != 0) ? $this->CI / $this->RI : 0;
         $this->konsisten = $this->CR <= 0.1;
 
         return $this->getHasil();
     }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // GETTER HASIL
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     public function getHasil(): array {
         return [
@@ -210,9 +210,9 @@ class AHP {
     public function getMatriksNormal(): array { return $this->matriksNormal ?? []; }
     public function getJumlahKolom(): array   { return $this->jumlahKolom ?? []; }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // DETAIL STEP BY STEP (untuk halaman penjelasan)
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     public function getDetailSteps(): array {
         return [
@@ -257,9 +257,9 @@ class AHP {
         ];
     }
 
-    // ─────────────────────────────────────────
+    // -----------------------------------------
     // GENERATE MATRIKS DEFAULT (untuk testing)
-    // ─────────────────────────────────────────
+    // -----------------------------------------
 
     public static function generateDefaultMatrix(int $n): array {
         // Matriks default yang konsisten untuk n kriteria
