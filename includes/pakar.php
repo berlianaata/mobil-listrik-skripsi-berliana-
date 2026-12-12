@@ -214,6 +214,13 @@ function pakarDetail(array $p): array {
 function pakarPastikanTabel(): void {
     static $sudah = false;
     if ($sudah) return;
+    // Tabel dicek dengan SHOW TABLES lebih dulu: pengguna database berhak minimal (tanpa CREATE)
+    // tetap bisa bekerja bila tabel sudah ada (dibuat lewat init.sql). CREATE hanya dicoba
+    // bila tabel belum ada.
+    if (fetchOne("SHOW TABLES LIKE 'hasil_ahp_pakar'") && fetchOne("SHOW TABLES LIKE 'hasil_topsis_pakar'")) {
+        $sudah = true;
+        return;
+    }
     $c = db();
     $c->query("CREATE TABLE IF NOT EXISTS hasil_ahp_pakar (
         id INT AUTO_INCREMENT PRIMARY KEY,

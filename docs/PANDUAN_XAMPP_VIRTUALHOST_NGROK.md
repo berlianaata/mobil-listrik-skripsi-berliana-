@@ -27,11 +27,13 @@ tetap wajib dilakukan (lihat Bagian 8).
 ## 3. Migrasi database
 
 Tidak ada perubahan struktur tabel lama dan tidak ada data yang dihapus.
-Satu-satunya tambahan adalah tabel `percobaan_login` (pencatat login gagal). Tabel ini dibuat otomatis
-saat ada yang membuka halaman login. Bila Anda memakai pengguna database berhak terbatas (Bagian 5),
-buat tabel sekali lewat phpMyAdmin, tab SQL, dengan bagian akhir berkas `config/init.sql`
-(perintah `CREATE TABLE IF NOT EXISTS percobaan_login ...`). Jangan mengimpor ulang seluruh `init.sql`
-ke database yang sudah berisi data.
+Satu-satunya tambahan adalah tabel `percobaan_login` (pencatat login gagal). Aplikasi hanya membuatnya
+otomatis bila pengguna database berhak CREATE (misalnya root). Pengguna aplikasi `spkev_app` (Bagian 5)
+sengaja tidak berhak CREATE, sehingga untuk database yang sudah ada tabel ini HARUS ditambahkan sekali
+lewat phpMyAdmin (login sebagai root): pilih database `spk_ev_db`, tab SQL, tempel isi berkas
+`config/tambah_tabel_percobaan_login.sql`, lalu Go. Berkas itu hanya menambah satu tabel. Jangan mengimpor
+ulang seluruh `init.sql` ke database yang sudah berisi data. Tanpa tabel ini, login baru gagal dengan
+halaman galat berkode rujukan. `config/periksa_kesiapan.php` memeriksa keberadaan seluruh tabel.
 
 ## 4. Atur sandi administrator
 
