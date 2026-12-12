@@ -58,9 +58,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $posted[$idx] = $mentah;
             $label = $kodeList[$pi] . ' dibanding ' . $kodeList[$pj];
             if ($mentah === '') { $kosong[] = $label; continue; }
-            $v = str_replace(',', '.', $mentah);
-            if (!is_numeric($v) || (float)$v < 0.111 - 1e-12 || (float)$v > 9) { $invalid[] = $label . ' (' . $mentah . ')'; continue; }
-            $nilai[] = (float)$v;
+            $v = parseNilaiSkala($mentah);
+            if ($v === null || $v < 0.111 - 1e-12 || $v > 9) { $invalid[] = $label . ' (' . $mentah . ')'; continue; }
+            $nilai[] = $v;
         }
         $idEdit = $id;
         if (mb_strlen($nama) > 100 || mb_strlen($jabatan) > 100 || adaKarakterKontrol($nama) || adaKarakterKontrol($jabatan)) {
@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errForm[] = 'Jawaban belum lengkap. Pasangan yang belum diisi (' . count($kosong) . ' dari ' . count($pasangan) . '): ' . implode('; ', $kosong) . '.';
         }
         if ($invalid) {
-            $errForm[] = 'Nilai harus angka antara 0,111 (≈1/9) dan 9. Periksa: ' . implode('; ', $invalid) . '.';
+            $errForm[] = 'Nilai harus angka desimal (mis. 0,25) atau pecahan (mis. 1/6) antara 0,111 (≈1/9) dan 9. Periksa: ' . implode('; ', $invalid) . '.';
         }
         if (!$errForm) {
             $nilai = array_map(fn($v) => round($v, 10), $nilai);   // presisi tinggi agar tidak membulat dini
@@ -185,7 +185,7 @@ include __DIR__ . '/../includes/navbar.php';
           <input class="form-control" name="jabatan" value="<?= clean($errForm ? ($_POST['jabatan'] ?? '') : ($edit['jabatan'] ?? '')) ?>"></div>
       </div>
       <h4 style="margin:18px 0 4px;font-size:.95rem">Perbandingan berpasangan (<?= count($pasangan) ?> pasangan)</h4>
-      <p class="text-muted" style="font-size:.8rem;margin-bottom:10px">Seluruh <?= count($pasangan) ?> pasangan wajib diisi. Gunakan 1–9 bila kriteria pertama lebih penting, dan 1/9–1 (mis. 0,333) bila kriteria kedua yang lebih penting. Isian kosong tidak dianggap 1.</p>
+      <p class="text-muted" style="font-size:.8rem;margin-bottom:10px">Seluruh <?= count($pasangan) ?> pasangan wajib diisi. Gunakan 1–9 bila kriteria pertama lebih penting, dan 1/9–1 (mis. 0,333) bila kriteria kedua yang lebih penting. Boleh diketik desimal (0,333) atau pecahan (1/3); pecahan dihitung tepat dan disimpan 10 desimal. Isian kosong tidak dianggap 1.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
       <?php foreach ($pasangan as $idx => [$i, $j]): ?>
         <div class="resp-pair">
@@ -193,7 +193,7 @@ include __DIR__ . '/../includes/navbar.php';
             <span class="text-muted" style="font-size:.74rem">dibanding</span>
             <b><?= clean($kriteria[$j]['kode']) ?></b> <?= clean($kriteria[$j]['nama']) ?></label>
           <input class="form-control<?= ($errForm && ($posted[$idx] ?? '') === '') ? ' is-invalid' : '' ?>" type="text" inputmode="decimal" name="v[<?= $idx ?>]" required
-                 placeholder="mis. 3 atau 0,333"
+                 placeholder="mis. 3, 0,25, atau 1/6"
                  value="<?= clean($errForm ? ($posted[$idx] ?? '') : ($edit ? rtrim(rtrim(number_format((float)$edit['nilai'][$idx], 10, ',', ''), '0'), ',') : '')) ?>"
                  <?= ($errForm && ($posted[$idx] ?? '') === '') ? 'style="border-color:#dc2626"' : '' ?>>
         </div>
