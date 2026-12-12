@@ -33,6 +33,15 @@ hasil(DB_PASS !== '', 'Akun database memakai sandi');
 try {
     $jml = function ($sql) { return (int)(fetchOne($sql)['n'] ?? 0); };
     hasil(true, 'Koneksi database berhasil');
+    // Seluruh tabel harus sudah ada: pengguna database aplikasi tidak berhak CREATE.
+    $wajib = ['users', 'kendaraan_ev', 'kriteria', 'matriks_ahp', 'bobot_ahp', 'responden_ahp',
+              'hasil_ahp_pakar', 'hasil_topsis_pakar', 'preferensi_user', 'history_perhitungan', 'percobaan_login'];
+    $hilang = [];
+    foreach ($wajib as $tb) {
+        if (!fetchOne("SHOW TABLES LIKE '" . $tb . "'")) $hilang[] = $tb;
+    }
+    hasil(!$hilang, 'Seluruh tabel aplikasi ada',
+          $hilang ? 'hilang: ' . implode(', ', $hilang) . ' (jalankan config/tambah_tabel_percobaan_login.sql di phpMyAdmin sebagai root; untuk tabel lain impor bagian tabelnya dari config/init.sql)' : '');
     hasil($jml("SELECT COUNT(*) n FROM kendaraan_ev WHERE status = 'aktif'") === 43, 'Alternatif aktif berjumlah 43',
           'ditemukan ' . $jml("SELECT COUNT(*) n FROM kendaraan_ev WHERE status = 'aktif'"));
     hasil($jml("SELECT COUNT(*) n FROM kriteria") === 5, 'Kriteria berjumlah 5');
