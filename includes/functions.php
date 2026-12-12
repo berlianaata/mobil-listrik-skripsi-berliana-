@@ -269,6 +269,29 @@ function paramDaftar(array $sumber, $kunci) {
     return is_array($nilai) ? $nilai : [];
 }
 
+/**
+ * Mengurai isian nilai perbandingan berpasangan: desimal ("0,333", "0.5", "3") atau
+ * pecahan ("1/6", "1/3", "1,5/3"). Pecahan dihitung langsung, tidak dievaluasi sebagai kode.
+ * Hasil dibulatkan ke 10 desimal (presisi simpan responden). Mengembalikan null bila format
+ * tidak valid, pembagi nol, atau bukan bilangan positif.
+ */
+function parseNilaiSkala(string $teks): ?float {
+    $t = preg_replace('/\s+/u', '', trim($teks));
+    $angka = '(?:\d{1,6}(?:[.,]\d{1,20})?|[.,]\d{1,20})';
+    if (preg_match('/^(' . $angka . ')$/', $t, $m)) {
+        $v = (float)str_replace(',', '.', $m[1]);
+    } elseif (preg_match('/^(' . $angka . ')\/(' . $angka . ')$/', $t, $m)) {
+        $a = (float)str_replace(',', '.', $m[1]);
+        $b = (float)str_replace(',', '.', $m[2]);
+        if ($b <= 0) return null;
+        $v = $a / $b;
+    } else {
+        return null;
+    }
+    if (!is_finite($v) || $v <= 0) return null;
+    return round($v, 10);
+}
+
 // Mengambil parameter sebagai bilangan bulat; selain bilangan bulat dianggap $bawaan.
 function paramInt(array $sumber, $kunci, $bawaan = 0) {
     $nilai = $sumber[$kunci] ?? null;
