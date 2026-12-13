@@ -142,7 +142,7 @@ Log galat: `C:\xampp\apache\logs\spk_ev-error.log`. Bila responden melaporkan ko
 
 Hal ini membutuhkan berkas Excel penelitian final dan data 3 responden asli, yang belum ada pada sesi ini.
 Langkah: input 3 responden asli di Kelola Responden Pakar, Simpan Versi Baru di Hasil TOPSIS Pakar,
-lalu unggah CSV dari Excel di Validasi Perhitungan. Bila ada butir "Tidak sesuai", kirimkan kodenya.
+lalu unggah Excel perhitungan manual (.xlsx) di Validasi Perhitungan. Bila ada butir "Tidak sesuai", kirimkan kodenya.
 
 ## 10. Checklist akhir sebelum diberikan ke responden
 
