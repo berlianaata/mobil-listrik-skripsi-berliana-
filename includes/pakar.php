@@ -336,6 +336,8 @@ function pakarDariExcel(array $sheets): array {
                 if (($v = $angka($sel[$kg] ?? null)) !== null) $nilai["G.g.$kc"] = $v;
                 if (($v = $angka($sel[$kw] ?? null)) !== null) $nilai["G.w.$kc"] = $v;
             }
+            $nAg = count(array_filter(array_keys($nilai), fn($k) => strpos($k, 'G.w.') === 0));
+            $catatan[] = "Agregasi AHP: $nAg dari 5 bobot kriteria terbaca.";
         }
     }
 
@@ -381,6 +383,8 @@ function pakarDariExcel(array $sheets): array {
                 if (($v = $angka($sel[$kp] ?? null)) !== null) $nilai["T.Aplus.$kc"] = $v;
                 if (($v = $angka($sel[$km] ?? null)) !== null) $nilai["T.Aminus.$kc"] = $v;
             }
+            $nSi = count(array_filter(array_keys($nilai), fn($k) => strpos($k, 'T.Aplus.') === 0));
+            $catatan[] = "Solusi Ideal: $nSi dari 5 kriteria terbaca (A+ dan A−).";
         }
     }
 
