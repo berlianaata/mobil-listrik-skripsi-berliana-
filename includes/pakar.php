@@ -127,7 +127,6 @@ function pakarButir(array $p): array {
         foreach ($kode as $c => $kc) $b["Normalisasi bobot kelompok|G.w.$kc"] = ["Bobot pakar $kc (g / Σg)", $p['bobot'][$c]];
     }
     if ($t = $p['topsis']) {
-        foreach ($kode as $j => $kc) $b["TOPSIS pembagi|T.pembagi.$kc"] = ["Pembagi normalisasi $kc", $t['pembagi'][$j]];
         foreach ($t['kode_alt'] as $i => $ka) foreach ($kode as $j => $kc) $b["TOPSIS matriks keputusan|T.X.$ka.$kc"] = ["x $ka {$t['nama_alt'][$i]} $kc", $t['X'][$i][$j]];
         foreach ($t['kode_alt'] as $i => $ka) foreach ($kode as $j => $kc) $b["TOPSIS normalisasi|T.R.$ka.$kc"] = ["r $ka $kc", $t['R'][$i][$j]];
         foreach ($t['kode_alt'] as $i => $ka) foreach ($kode as $j => $kc) $b["TOPSIS terbobot|T.V.$ka.$kc"] = ["v $ka $kc", $t['V'][$i][$j]];
@@ -245,7 +244,6 @@ function pakarSimpan(string $catatan = ''): ?int {
 //   TOPSIS Terbobot       : No | … | v(C1)..v(C5)
 //   Solusi Ideal          : Kriteria C1..C5 | A+ | A−
 //   Hasil TOPSIS          : No | … | D+ | D− | Nilai preferensi | Peringkat
-//   Pembagi Normalisasi   : (opsional) Kriteria C1..C5 | nilai pembagi
 // Kolom dicari berdasarkan JUDUL, bukan posisi, sehingga kolom tambahan tidak mengganggu.
 // ------------------------------------------------------------
 require_once __DIR__ . '/xlsx.php';
@@ -413,17 +411,5 @@ function pakarDariExcel(array $sheets): array {
         }
     }
 
-    // 8) Pembagi normalisasi (opsional): sheet "Pembagi Normalisasi"
-    if (($pb = pakarCariSheet($sheets, 'Pembagi Normalisasi')) !== null && ($h = pakarBarisJudul($pb, 'Kriteria')) !== null) {
-        [$b0, $pt] = $h;
-        $kv = pakarKolomAwalan($pt, 'Pembagi');
-        if ($kv !== null) foreach ($pb as $no => $sel) {
-            if ($no <= $b0) continue;
-            $kc = strtoupper(trim((string)($sel[0] ?? '')));
-            if (in_array($kc, $K, true) && ($v = $angka($sel[$kv] ?? null)) !== null) $nilai["T.pembagi.$kc"] = $v;
-        }
-    } else {
-        $catatan[] = 'Pembagi normalisasi tidak ada di Excel (sheet "Pembagi Normalisasi" opsional), sehingga lima butirnya tetap "Belum diisi".';
-    }
     return ['nilai' => $nilai, 'galat' => $galat, 'catatan' => $catatan];
 }
