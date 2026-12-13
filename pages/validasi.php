@@ -110,7 +110,6 @@ function fmtVal($v, $d = 10) { return $v === null ? '–' : number_format((float
           <tr><td>TOPSIS Terbobot</td><td>No, v(C1)–v(C5)</td></tr>
           <tr><td>Solusi Ideal</td><td>Kriteria, A+, A−</td></tr>
           <tr><td>Hasil TOPSIS</td><td>No, D+, D−, Nilai preferensi, Peringkat</td></tr>
-          <tr><td>Pembagi Normalisasi (opsional)</td><td>Kriteria, Pembagi</td></tr>
         </tbody></table></div>
       <ul style="margin:8px 0 0 18px;line-height:1.7">
         <li>Excel hanya <strong>pembanding</strong>; tidak mengubah hasil website, berkas tidak disimpan di server, dan nama responden tidak dibaca.</li>
