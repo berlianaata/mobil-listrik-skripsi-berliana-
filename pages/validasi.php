@@ -32,8 +32,13 @@ if (paramTeks($_GET, 'unduh') === 'templat') {
     header('Content-Disposition: attachment; filename="templat_validasi_excel.csv"');
     echo "\xEF\xBB\xBF";
     $f = fopen('php://output', 'w');
-    fputcsv($f, ['Kode', 'Keterangan', 'Nilai Excel']);
-    foreach ($butir as $kode => [$ket]) fputcsv($f, [explode('|', $kode, 2)[1], $ket, '']);
+    fputcsv($f, ['Kode', 'Bagian', 'Keterangan', 'Nilai Excel']);
+    foreach ($butir as $kode => [$ket]) {
+        [$bagian, $kd] = explode('|', $kode, 2);
+        // Nama responden tidak dimasukkan ke templat (data pribadi); responden dikenali dari nomor R1, R2, ...
+        if ($bagian === 'AHP responden') $ket = preg_replace('/ \([^)]*\)/u', '', $ket);
+        fputcsv($f, [$kd, $bagian, $ket, '']);
+    }
     fclose($f);
     exit;
 }
@@ -146,11 +151,12 @@ function fmtVal($v, $d = 10) { return $v === null ? '–' : number_format((float
     </details>
     <details style="margin-bottom:14px;font-size:.88rem">
       <summary style="cursor:pointer">Cara lama: templat CSV berkode butir (opsional)</summary>
-      <p style="margin:8px 0">Isi kolom <em>Nilai Excel</em> pada CSV (presisi penuh; atur format Number minimal 8 desimal sebelum menyimpan). Pemisah , atau ; dan desimal , atau . dikenali.</p>
+      <p style="margin:8px 0">Isi hanya kolom <em>Nilai Excel</em> pada CSV; kolom Kode, Bagian, dan Keterangan jangan diubah (presisi penuh; atur format Number minimal 8 desimal sebelum menyimpan). Pemisah , atau ; dan desimal , atau . dikenali.</p>
       <a class="btn btn-outline" href="?unduh=templat">Unduh Templat CSV</a>
     </details>
     <form method="POST" enctype="multipart/form-data" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <?= csrf_field() ?>
+      <a class="btn btn-outline" href="?unduh=templat_excel">Unduh Templat Excel</a>
       <input class="form-control" type="file" name="berkas" accept=".xlsx,.csv" style="max-width:360px">
       <button class="btn btn-primary" type="submit">Bandingkan</button>
     </form>

@@ -176,7 +176,7 @@ function pakarBacaCsv(string $isi): array {
         }
         if (count($angka) > 1) { $galat[] = 'Baris ' . ($no + 1) . " ($k): lebih dari satu angka. Jika memakai koma desimal dengan pemisah koma, beri tanda kutip pada angka atau simpan dengan pemisah titik koma."; continue; }
         if (count($angka) === 1) { $hasil[$k] = $angka[0]; continue; }
-        $nilaiMentah = isset($kol[2]) ? trim($kol[2]) : '';
+        $nilaiMentah = trim((string)end($kol));
         if ($nilaiMentah !== '') $galat[] = 'Baris ' . ($no + 1) . " ($k): nilai \"$nilaiMentah\" bukan angka (format persen tidak didukung).";
         // sel nilai kosong = butir belum diisi
     }
