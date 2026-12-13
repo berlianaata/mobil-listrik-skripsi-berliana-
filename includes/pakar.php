@@ -276,3 +276,196 @@ function pakarSimpan(string $catatan = ''): ?int {
     $s2->execute();
     return $versi;
 }
+
+// ------------------------------------------------------------
+// Pembacaan berkas Excel penelitian (.xlsx) apa adanya untuk halaman Validasi.
+// Struktur yang dikenali (nama sheet dan judul kolom mengikuti Excel penelitian):
+//   Rekap Perhitungan AHP : No | … | Bobot C1..C5 | λmaks | CI | CR | …
+//   Agregasi AHP          : Kriteria C1..C5 | Geometric mean | Bobot akhir AHP
+//   TOPSIS Data           : No | … | C1..C5 (data kendaraan)
+//   TOPSIS Normalisasi    : No | … | r(C1)..r(C5)
+//   TOPSIS Terbobot       : No | … | v(C1)..v(C5)
+//   Solusi Ideal          : Kriteria C1..C5 | A+ | A−
+//   Hasil TOPSIS          : No | … | D+ | D− | Nilai preferensi | Peringkat
+//   Pembagi Normalisasi   : (opsional) Kriteria C1..C5 | nilai pembagi
+// Kolom dicari berdasarkan JUDUL, bukan posisi, sehingga kolom tambahan tidak mengganggu.
+// ------------------------------------------------------------
+require_once __DIR__ . '/xlsx.php';
+
+function pakarNormJudul($t): string {
+    $t = mb_strtolower(trim((string)$t), 'UTF-8');
+    $t = str_replace(["\u{2212}", "\u{2013}", "\u{2014}"], '-', $t);
+    return preg_replace('/\s+/u', '', $t);
+}
+
+/** Cari sheet menurut nama (tanpa memedulikan huruf besar/kecil dan spasi). */
+function pakarCariSheet(array $sheets, string $nama): ?array {
+    $t = pakarNormJudul($nama);
+    foreach ($sheets as $n => $baris) if (pakarNormJudul($n) === $t) return $baris;
+    return null;
+}
+
+/** Cari baris judul: baris pertama (maks 15 baris awal) yang sel pertamanya = $awal. Kembalikan [noBaris, peta judul=>kolom]. */
+function pakarBarisJudul(array $baris, string $awal): ?array {
+    $maks = 15;
+    foreach ($baris as $no => $sel) {
+        if ($no > $maks) break;
+        if (isset($sel[0]) && pakarNormJudul($sel[0]) === pakarNormJudul($awal)) {
+            $peta = [];
+            foreach ($sel as $c => $v) $peta[pakarNormJudul($v)] = $c;
+            return [$no, $peta];
+        }
+    }
+    return null;
+}
+
+function pakarKolomAwalan(array $peta, string $awalan): ?int {
+    $a = pakarNormJudul($awalan);
+    foreach ($peta as $judul => $c) if (strpos((string)$judul, $a) === 0) return $c;
+    return null;
+}
+
+/**
+ * Ubah isi berkas Excel penelitian menjadi [kode butir => nilai] yang sama dengan templat CSV.
+ * Mengembalikan ['nilai' => [...], 'galat' => [...], 'catatan' => [...]].
+ */
+function pakarDariExcel(array $sheets): array {
+    $nilai = []; $galat = []; $catatan = [];
+    $K = ['C1', 'C2', 'C3', 'C4', 'C5'];
+    $angka = fn($v) => (is_float($v) || is_int($v)) ? (float)$v : null;
+
+    // 1) Rekap Perhitungan AHP -> R{n}.w/lambda/CI/CR
+    if (($rk = pakarCariSheet($sheets, 'Rekap Perhitungan AHP')) === null) {
+        $galat[] = 'Sheet "Rekap Perhitungan AHP" tidak ditemukan; butir AHP responden tidak terisi.';
+    } elseif (($h = pakarBarisJudul($rk, 'No')) === null) {
+        $galat[] = 'Sheet "Rekap Perhitungan AHP": baris judul (kolom pertama "No") tidak ditemukan.';
+    } else {
+        [$b0, $pt] = $h;
+        $kb = []; foreach ($K as $j => $kc) $kb[$j] = $pt[pakarNormJudul("Bobot $kc")] ?? null;
+        $kl = pakarKolomAwalan($pt, 'λmaks') ?? pakarKolomAwalan($pt, 'lambda');
+        $kci = $pt['ci'] ?? null; $kcr = $pt['cr'] ?? null;
+        if (in_array(null, $kb, true) || $kl === null || $kci === null || $kcr === null) {
+            $galat[] = 'Sheet "Rekap Perhitungan AHP": kolom "Bobot C1..C5", "λmaks", "CI", atau "CR" tidak lengkap.';
+        } else {
+            $n = 0;
+            foreach ($rk as $no => $sel) {
+                if ($no <= $b0) continue;
+                $urut = $angka($sel[0] ?? null);
+                if ($urut === null || $urut < 1 || $urut != (int)$urut) continue;
+                $R = 'R' . (int)$urut; $n++;
+                foreach ($K as $j => $kc) if (($v = $angka($sel[$kb[$j]] ?? null)) !== null) $nilai["$R.w.$kc"] = $v;
+                if (($v = $angka($sel[$kl] ?? null)) !== null) $nilai["$R.lambda"] = $v;
+                if (($v = $angka($sel[$kci] ?? null)) !== null) $nilai["$R.CI"] = $v;
+                if (($v = $angka($sel[$kcr] ?? null)) !== null) $nilai["$R.CR"] = $v;
+            }
+            $catatan[] = "Rekap AHP: $n responden terbaca.";
+        }
+    }
+
+    // 2) Agregasi AHP -> G.g.Ck, G.w.Ck
+    if (($ag = pakarCariSheet($sheets, 'Agregasi AHP')) === null) {
+        $galat[] = 'Sheet "Agregasi AHP" tidak ditemukan; butir geometric mean dan bobot pakar tidak terisi.';
+    } elseif (($h = pakarBarisJudul($ag, 'Kriteria')) === null) {
+        $galat[] = 'Sheet "Agregasi AHP": baris judul (kolom pertama "Kriteria") tidak ditemukan.';
+    } else {
+        [$b0, $pt] = $h;
+        $kg = pakarKolomAwalan($pt, 'Geometric mean'); $kw = pakarKolomAwalan($pt, 'Bobot akhir');
+        if ($kg === null || $kw === null) {
+            $galat[] = 'Sheet "Agregasi AHP": kolom "Geometric mean…" atau "Bobot akhir AHP…" tidak ditemukan.';
+        } else {
+            foreach ($ag as $no => $sel) {
+                if ($no <= $b0) continue;
+                $kc = strtoupper(trim((string)($sel[0] ?? '')));
+                if (!in_array($kc, $K, true)) continue;
+                if (($v = $angka($sel[$kg] ?? null)) !== null) $nilai["G.g.$kc"] = $v;
+                if (($v = $angka($sel[$kw] ?? null)) !== null) $nilai["G.w.$kc"] = $v;
+            }
+        }
+    }
+
+    // 3-5) Matriks per alternatif: TOPSIS Data (x), Normalisasi (r), Terbobot (v)
+    $per = [
+        ['TOPSIS Data',        'T.X',  fn($kc) => $kc],
+        ['TOPSIS Normalisasi', 'T.R',  fn($kc) => "r($kc)"],
+        ['TOPSIS Terbobot',    'T.V',  fn($kc) => "v($kc)"],
+    ];
+    foreach ($per as [$nm, $pre, $judul]) {
+        if (($sh = pakarCariSheet($sheets, $nm)) === null) { $galat[] = "Sheet \"$nm\" tidak ditemukan; butir terkait tidak terisi."; continue; }
+        if (($h = pakarBarisJudul($sh, 'No')) === null) { $galat[] = "Sheet \"$nm\": baris judul (kolom pertama \"No\") tidak ditemukan."; continue; }
+        [$b0, $pt] = $h;
+        $kol = [];
+        foreach ($K as $j => $kc) $kol[$j] = ($nm === 'TOPSIS Data') ? pakarKolomAwalan($pt, $judul($kc) . ' ') ?? pakarKolomAwalan($pt, $judul($kc)) : ($pt[pakarNormJudul($judul($kc))] ?? null);
+        if (in_array(null, $kol, true)) { $galat[] = "Sheet \"$nm\": kolom " . implode(', ', array_map($judul, $K)) . ' tidak lengkap.'; continue; }
+        $n = 0;
+        foreach ($sh as $no => $sel) {
+            if ($no <= $b0) continue;
+            $urut = $angka($sel[0] ?? null);
+            if ($urut === null || $urut < 1 || $urut != (int)$urut) continue;
+            $n++;
+            foreach ($K as $j => $kc) if (($v = $angka($sel[$kol[$j]] ?? null)) !== null) $nilai["$pre.A" . (int)$urut . ".$kc"] = $v;
+        }
+        $catatan[] = "$nm: $n alternatif terbaca.";
+    }
+
+    // 6) Solusi Ideal -> T.Aplus.Ck, T.Aminus.Ck
+    if (($si = pakarCariSheet($sheets, 'Solusi Ideal')) === null) {
+        $galat[] = 'Sheet "Solusi Ideal" tidak ditemukan; butir A+ dan A− tidak terisi.';
+    } elseif (($h = pakarBarisJudul($si, 'Kriteria')) === null) {
+        $galat[] = 'Sheet "Solusi Ideal": baris judul (kolom pertama "Kriteria") tidak ditemukan.';
+    } else {
+        [$b0, $pt] = $h;
+        $kp = pakarKolomAwalan($pt, 'A+'); $km = pakarKolomAwalan($pt, 'A-');
+        if ($kp === null || $km === null) {
+            $galat[] = 'Sheet "Solusi Ideal": kolom "A+" atau "A−" tidak ditemukan.';
+        } else {
+            foreach ($si as $no => $sel) {
+                if ($no <= $b0) continue;
+                $kc = strtoupper(trim((string)($sel[0] ?? '')));
+                if (!in_array($kc, $K, true)) continue;
+                if (($v = $angka($sel[$kp] ?? null)) !== null) $nilai["T.Aplus.$kc"] = $v;
+                if (($v = $angka($sel[$km] ?? null)) !== null) $nilai["T.Aminus.$kc"] = $v;
+            }
+        }
+    }
+
+    // 7) Hasil TOPSIS -> T.Dplus/Dminus/Pref/rank
+    if (($ht = pakarCariSheet($sheets, 'Hasil TOPSIS')) === null) {
+        $galat[] = 'Sheet "Hasil TOPSIS" tidak ditemukan; butir jarak, preferensi, dan peringkat tidak terisi.';
+    } elseif (($h = pakarBarisJudul($ht, 'No')) === null) {
+        $galat[] = 'Sheet "Hasil TOPSIS": baris judul (kolom pertama "No") tidak ditemukan.';
+    } else {
+        [$b0, $pt] = $h;
+        $kdp = $pt['d+'] ?? null; $kdm = $pt['d-'] ?? null;
+        $kpf = pakarKolomAwalan($pt, 'Nilai preferensi'); $krk = pakarKolomAwalan($pt, 'Peringkat');
+        if (in_array(null, [$kdp, $kdm, $kpf, $krk], true)) {
+            $galat[] = 'Sheet "Hasil TOPSIS": kolom "D+", "D−", "Nilai preferensi", atau "Peringkat" tidak lengkap.';
+        } else {
+            $n = 0;
+            foreach ($ht as $no => $sel) {
+                if ($no <= $b0) continue;
+                $urut = $angka($sel[0] ?? null);
+                if ($urut === null || $urut < 1 || $urut != (int)$urut) continue;
+                $A = 'A' . (int)$urut; $n++;
+                if (($v = $angka($sel[$kdp] ?? null)) !== null) $nilai["T.Dplus.$A"] = $v;
+                if (($v = $angka($sel[$kdm] ?? null)) !== null) $nilai["T.Dminus.$A"] = $v;
+                if (($v = $angka($sel[$kpf] ?? null)) !== null) $nilai["T.Pref.$A"] = $v;
+                if (($v = $angka($sel[$krk] ?? null)) !== null) $nilai["T.rank.$A"] = $v;
+            }
+            $catatan[] = "Hasil TOPSIS: $n alternatif terbaca.";
+        }
+    }
+
+    // 8) Pembagi normalisasi (opsional): sheet "Pembagi Normalisasi"
+    if (($pb = pakarCariSheet($sheets, 'Pembagi Normalisasi')) !== null && ($h = pakarBarisJudul($pb, 'Kriteria')) !== null) {
+        [$b0, $pt] = $h;
+        $kv = pakarKolomAwalan($pt, 'Pembagi');
+        if ($kv !== null) foreach ($pb as $no => $sel) {
+            if ($no <= $b0) continue;
+            $kc = strtoupper(trim((string)($sel[0] ?? '')));
+            if (in_array($kc, $K, true) && ($v = $angka($sel[$kv] ?? null)) !== null) $nilai["T.pembagi.$kc"] = $v;
+        }
+    } else {
+        $catatan[] = 'Pembagi normalisasi tidak ada di Excel (sheet "Pembagi Normalisasi" opsional), sehingga lima butirnya tetap "Belum diisi".';
+    }
+    return ['nilai' => $nilai, 'galat' => $galat, 'catatan' => $catatan];
+}

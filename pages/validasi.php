@@ -27,25 +27,44 @@ if (paramTeks($_GET, 'unduh') === 'templat') {
     exit;
 }
 
-$hasil = null; $galat = []; $tidakDikenal = [];
+$hasil = null; $galat = []; $tidakDikenal = []; $catatanExcel = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
     $berkas = $_FILES['berkas'] ?? null;
     if (!$berkas || !is_string($berkas['name'] ?? null) || $berkas['error'] === UPLOAD_ERR_NO_FILE) {
-        $galat[] = 'Pilih berkas CSV hasil perhitungan Excel terlebih dahulu.';
+        $galat[] = 'Pilih berkas Excel penelitian (.xlsx) atau CSV terlebih dahulu.';
     } elseif ($berkas['error'] !== UPLOAD_ERR_OK) {
         $galat[] = 'Berkas gagal diunggah (kode ' . (int)$berkas['error'] . ').';
-    } elseif ($berkas['size'] > 2 * 1024 * 1024) {
-        $galat[] = 'Ukuran berkas melebihi 2 MB.';
-    } elseif (strtolower(pathinfo($berkas['name'], PATHINFO_EXTENSION)) !== 'csv') {
-        $galat[] = 'Format harus CSV. Di Excel: File → Simpan Sebagai → CSV (pemisah koma atau titik koma).';
+    } elseif ($berkas['size'] > 5 * 1024 * 1024) {
+        $galat[] = 'Ukuran berkas melebihi 5 MB.';
+    } elseif (!in_array(strtolower(pathinfo($berkas['name'], PATHINFO_EXTENSION)), ['csv', 'xlsx'], true)) {
+        $galat[] = 'Format harus .xlsx (Excel penelitian) atau .csv (templat).';
     } else {
-        $isi = file_get_contents($berkas['tmp_name']);
-        if (!mb_check_encoding($isi, 'UTF-8')) $isi = mb_convert_encoding($isi, 'UTF-8', 'Windows-1252');
-        $bc = pakarBacaCsv($isi);
+        $ext = strtolower(pathinfo($berkas['name'], PATHINFO_EXTENSION));
+        $bc = ['nilai' => [], 'galat' => []];
+        if ($ext === 'xlsx') {
+            try {
+                $sheets = xlsxBaca($berkas['tmp_name']);
+                $bc = pakarDariExcel($sheets);
+                unset($sheets);
+            } catch (RuntimeException $e) {
+                $bc['galat'][] = $e->getMessage();
+            }
+        } else {
+            if ($berkas['size'] > 2 * 1024 * 1024) {
+                $bc['galat'][] = 'Ukuran berkas CSV melebihi 2 MB.';
+            } else {
+                $isi = file_get_contents($berkas['tmp_name']);
+                if (!mb_check_encoding($isi, 'UTF-8')) $isi = mb_convert_encoding($isi, 'UTF-8', 'Windows-1252');
+                $bc = pakarBacaCsv($isi);
+            }
+        }
         $galat = array_merge($galat, $bc['galat']);
+        $catatanExcel = $bc['catatan'] ?? [];
         if (!$bc['nilai']) {
-            $galat[] = 'Tidak ada nilai Excel yang terbaca. Pastikan kolom "Nilai Excel" terisi.';
+            $galat[] = $ext === 'xlsx'
+                ? 'Tidak ada nilai yang terbaca dari Excel. Pastikan nama sheet dan judul kolom sesuai, dan berkas pernah dibuka lalu disimpan di Excel agar hasil rumus tersimpan.'
+                : 'Tidak ada nilai Excel yang terbaca. Pastikan kolom "Nilai Excel" terisi.';
         } else {
             $kodeAda = array_map(fn($k) => explode('|', $k, 2)[1], array_keys($butir));
             $tidakDikenal = array_values(array_diff(array_keys($bc['nilai']), $kodeAda));
@@ -86,20 +105,22 @@ function fmtVal($v, $d = 10) { return $v === null ? '–' : number_format((float
 <div class="card fade-up mb-4">
   <div class="card-header"><h3>Langkah Validasi</h3><span class="badge badge-blue"><?= count($butir) ?> butir</span></div>
   <div class="card-body">
+    <p style="margin:0 0 8px"><strong>Cara termudah:</strong> unggah <strong>berkas Excel penelitian Anda apa adanya (.xlsx)</strong>. Tidak perlu CSV atau kode butir.</p>
     <ol style="margin:0 0 14px 18px;font-size:.9rem;line-height:1.7">
-      <li>Unduh templat. Isinya hanya kode dan keterangan butir, <strong>tanpa angka dari website</strong>.</li>
-      <li>Isi kolom <em>Nilai Excel</em> dari perhitungan Excel Anda (jangan dibulatkan; gunakan presisi penuh).</li>
-      <li>Simpan sebagai CSV, lalu unggah di bawah. Butir yang dikosongkan ditandai <em>Belum diisi</em>.</li>
-      <li><strong>Penting:</strong> CSV dari Excel menyimpan angka <em>seperti yang tampil di sel</em>. Atur format sel ke Number dengan minimal 8 desimal (atau General) sebelum menyimpan, jika tidak nilai sudah terbulatkan dan dapat tampak "Tidak sesuai". Jangan memakai format persen. Pemisah , atau ; dan desimal , atau . sama-sama dikenali.</li>
-      <li>Nomor responden (R1, R2, …) mengikuti urutan input, dan A1–A43 mengikuti urutan data mobil. Unduh ulang templat bila responden ditambah atau dihapus.</li>
+      <li>Pastikan berkas disimpan dari Excel (agar hasil rumus tersimpan), lalu pilih berkasnya di bawah dan klik <em>Bandingkan</em>.</li>
+      <li>Excel dibaca menurut <strong>nama sheet dan judul kolom</strong>: <em>Rekap Perhitungan AHP</em> (No, Bobot C1–C5, λmaks, CI, CR), <em>Agregasi AHP</em> (Kriteria, Geometric mean, Bobot akhir), <em>TOPSIS Data</em> (No, C1–C5), <em>TOPSIS Normalisasi</em> (r(C1)–r(C5)), <em>TOPSIS Terbobot</em> (v(C1)–v(C5)), <em>Solusi Ideal</em> (Kriteria, A+, A−), <em>Hasil TOPSIS</em> (No, D+, D−, Nilai preferensi, Peringkat). Sheet <em>Pembagi Normalisasi</em> (Kriteria, Pembagi) bersifat opsional.</li>
+      <li>Excel hanya <strong>pembanding</strong>: tidak mengubah hasil website. Berkas tidak disimpan di server dan nama responden di dalamnya tidak dibaca.</li>
+      <li>Nomor responden R1, R2, … mengikuti nomor urut di sheet Rekap, sama dengan urutan input responden di website. A1–A43 mengikuti nomor alternatif, sama dengan urutan data mobil.</li>
+      <li>Alternatif: gunakan templat CSV di bawah. Angka di CSV tersimpan <em>seperti yang tampil di sel</em>; atur format Number dengan minimal 8 desimal sebelum menyimpan. Pemisah , atau ; dan desimal , atau . dikenali.</li>
     </ol>
-    <a class="btn btn-outline" href="?unduh=templat">Unduh Templat CSV</a>
+    <a class="btn btn-outline" href="?unduh=templat">Unduh Templat CSV (opsional)</a>
     <form method="POST" enctype="multipart/form-data" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <?= csrf_field() ?>
-      <input class="form-control" type="file" name="berkas" accept=".csv" style="max-width:360px">
+      <input class="form-control" type="file" name="berkas" accept=".xlsx,.csv" style="max-width:360px">
       <button class="btn btn-primary" type="submit">Bandingkan</button>
     </form>
     <?php foreach ($galat as $g): ?><div class="alert alert-danger" style="margin-top:12px"><?= clean($g) ?></div><?php endforeach; ?>
+    <?php foreach ($catatanExcel as $c): ?><div class="text-muted" style="font-size:.82rem;margin-top:6px"><?= clean($c) ?></div><?php endforeach; ?>
   </div>
 </div>
 
