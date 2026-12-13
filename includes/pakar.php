@@ -110,7 +110,7 @@ function pakarHitung(bool $denganTopsis = true): array {
 
 /**
  * Daftar butir yang dapat dibandingkan dengan Excel: kode => [keterangan, nilai web].
- * Kode dipakai pada templat CSV (kolom Kode) agar Excel dan web dicocokkan butir per butir.
+ * Kode menjadi kunci internal agar nilai Excel dan nilai web dicocokkan butir per butir.
  */
 function pakarButir(array $p): array {
     $b = [];
@@ -139,48 +139,6 @@ function pakarButir(array $p): array {
         foreach ($t['kode_alt'] as $i => $ka) $b["TOPSIS peringkat|T.rank.$ka"] = ["Peringkat $ka {$t['nama_alt'][$i]}", (float)$t['rank'][$i]];
     }
     return $b;
-}
-
-/** Ubah teks angka (Indonesia/Inggris) menjadi float; null bila bukan angka. */
-function pakarAngka(string $t): ?float {
-    $t = str_replace([' ', "\xC2\xA0"], '', trim($t));
-    if ($t === '') return null;
-    $k = strrpos($t, ','); $d = strrpos($t, '.');
-    if ($k !== false && $d !== false) {            // ada dua pemisah: yang terakhir adalah desimal
-        $t = $k > $d ? str_replace(',', '.', str_replace('.', '', $t)) : str_replace(',', '', $t);
-    } elseif ($k !== false) {
-        if (substr_count($t, ',') > 1) return null; // ambigu
-        $t = str_replace(',', '.', $t);
-    }
-    return is_numeric($t) ? (float)$t : null;
-}
-
-/**
- * Baca CSV unggahan menjadi [kode => nilai]. Pemisah , atau ;  Desimal , atau .
- * Nilai = satu-satunya sel angka setelah kolom Kode (kolom kosong di ujung diabaikan).
- * Baris dengan dua sel angka atau sel nilai non-angka dilaporkan sebagai galat, bukan ditebak.
- */
-function pakarBacaCsv(string $isi): array {
-    $isi = preg_replace('/^\xEF\xBB\xBF/', '', $isi);
-    $hasil = []; $galat = [];
-    foreach (preg_split('/\r\n|\r|\n/', $isi) as $no => $baris) {
-        if (trim($baris) === '') continue;
-        $sep = substr_count($baris, ';') > substr_count($baris, ',') ? ';' : ',';
-        $kol = str_getcsv($baris, $sep);
-        $k = trim($kol[0] ?? '');
-        if ($k === '' || strcasecmp($k, 'kode') === 0) continue;
-        $angka = [];
-        for ($c = 1; $c < count($kol); $c++) {
-            $v = pakarAngka($kol[$c]);
-            if ($v !== null) $angka[] = $v;
-        }
-        if (count($angka) > 1) { $galat[] = 'Baris ' . ($no + 1) . " ($k): lebih dari satu angka. Jika memakai koma desimal dengan pemisah koma, beri tanda kutip pada angka atau simpan dengan pemisah titik koma."; continue; }
-        if (count($angka) === 1) { $hasil[$k] = $angka[0]; continue; }
-        $nilaiMentah = trim((string)end($kol));
-        if ($nilaiMentah !== '') $galat[] = 'Baris ' . ($no + 1) . " ($k): nilai \"$nilaiMentah\" bukan angka (format persen tidak didukung).";
-        // sel nilai kosong = butir belum diisi
-    }
-    return ['nilai' => $hasil, 'galat' => $galat];
 }
 
 /** Bandingkan nilai Excel dengan web. Mengembalikan baris per butir. */
@@ -326,7 +284,7 @@ function pakarKolomAwalan(array $peta, string $awalan): ?int {
 }
 
 /**
- * Ubah isi berkas Excel penelitian menjadi [kode butir => nilai] yang sama dengan templat CSV.
+ * Ubah isi berkas Excel penelitian menjadi [kode butir => nilai] sesuai kunci butir pakarButir().
  * Mengembalikan ['nilai' => [...], 'galat' => [...], 'catatan' => [...]].
  */
 function pakarDariExcel(array $sheets): array {

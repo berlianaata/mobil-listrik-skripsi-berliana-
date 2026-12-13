@@ -59,7 +59,7 @@ function xlsxXml(string $isi): SimpleXMLElement {
  */
 function xlsxBaca(string $path): array {
     if (!class_exists('ZipArchive')) {
-        throw new RuntimeException('Ekstensi PHP "zip" belum aktif, sehingga berkas .xlsx tidak dapat dibaca. Gunakan CSV, atau aktifkan extension=zip di php.ini.');
+        throw new RuntimeException('Ekstensi PHP "zip" belum aktif, sehingga berkas .xlsx tidak dapat dibaca. Aktifkan extension=zip di php.ini (XAMPP: C:\\xampp\\php\\php.ini), lalu restart Apache.');
     }
     $zip = new ZipArchive();
     if ($zip->open($path) !== true) throw new RuntimeException('Berkas bukan Excel (.xlsx) yang valid.');
