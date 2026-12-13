@@ -31,13 +31,15 @@ if (paramTeks($_GET, 'unduh') === 'templat') {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="templat_validasi_excel.csv"');
     echo "\xEF\xBB\xBF";
+    // Pemisah titik koma + petunjuk "sep=;" agar Excel (bahasa Indonesia maupun Inggris) langsung memisahkan kolom.
+    echo "sep=;\r\n";
     $f = fopen('php://output', 'w');
-    fputcsv($f, ['Kode', 'Bagian', 'Keterangan', 'Nilai Excel']);
+    fputcsv($f, ['Kode', 'Bagian', 'Keterangan', 'Nilai Excel'], ';');
     foreach ($butir as $kode => [$ket]) {
         [$bagian, $kd] = explode('|', $kode, 2);
         // Nama responden tidak dimasukkan ke templat (data pribadi); responden dikenali dari nomor R1, R2, ...
         if ($bagian === 'AHP responden') $ket = preg_replace('/ \([^)]*\)/u', '', $ket);
-        fputcsv($f, [$kd, $bagian, $ket, '']);
+        fputcsv($f, [$kd, $bagian, $ket, ''], ';');
     }
     fclose($f);
     exit;
