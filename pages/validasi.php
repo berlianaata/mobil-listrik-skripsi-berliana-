@@ -15,6 +15,17 @@ $pageTitle = 'Validasi Perhitungan';
 $p      = pakarHitung();
 $butir  = pakarButir($p);
 
+// --- Unduh templat Excel kosong (struktur sheet sama dengan Excel penelitian) ---
+if (paramTeks($_GET, 'unduh') === 'templat_excel') {
+    $berkasTemplat = __DIR__ . '/../docs/templat_validasi_excel.xlsx';
+    if (!is_file($berkasTemplat)) { http_response_code(404); exit('Templat tidak ditemukan.'); }
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="templat_validasi_excel.xlsx"');
+    header('Content-Length: ' . filesize($berkasTemplat));
+    readfile($berkasTemplat);
+    exit;
+}
+
 // --- Unduh templat: hanya kode dan keterangan butir, TANPA nilai website ---
 if (paramTeks($_GET, 'unduh') === 'templat') {
     header('Content-Type: text/csv; charset=utf-8');
@@ -62,10 +73,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $galat = array_merge($galat, $bc['galat']);
         $catatanExcel = $bc['catatan'] ?? [];
         if (!$bc['nilai']) {
-            $galat[] = $ext === 'xlsx'
+            if (!$bc['galat']) $galat[] = $ext === 'xlsx'
                 ? 'Tidak ada nilai yang terbaca dari Excel. Pastikan nama sheet dan judul kolom sesuai, dan berkas pernah dibuka lalu disimpan di Excel agar hasil rumus tersimpan.'
                 : 'Tidak ada nilai Excel yang terbaca. Pastikan kolom "Nilai Excel" terisi.';
-        } else {
+        }
+        if ($bc['nilai']) {
             $kodeAda = array_map(fn($k) => explode('|', $k, 2)[1], array_keys($butir));
             $tidakDikenal = array_values(array_diff(array_keys($bc['nilai']), $kodeAda));
             $hasil = pakarBandingkan($butir, $bc['nilai']);
@@ -105,15 +117,38 @@ function fmtVal($v, $d = 10) { return $v === null ? '–' : number_format((float
 <div class="card fade-up mb-4">
   <div class="card-header"><h3>Langkah Validasi</h3><span class="badge badge-blue"><?= count($butir) ?> butir</span></div>
   <div class="card-body">
-    <p style="margin:0 0 8px"><strong>Cara termudah:</strong> unggah <strong>berkas Excel penelitian Anda apa adanya (.xlsx)</strong>. Tidak perlu CSV atau kode butir.</p>
-    <ol style="margin:0 0 14px 18px;font-size:.9rem;line-height:1.7">
-      <li>Pastikan berkas disimpan dari Excel (agar hasil rumus tersimpan), lalu pilih berkasnya di bawah dan klik <em>Bandingkan</em>.</li>
-      <li>Excel dibaca menurut <strong>nama sheet dan judul kolom</strong>: <em>Rekap Perhitungan AHP</em> (No, Bobot C1–C5, λmaks, CI, CR), <em>Agregasi AHP</em> (Kriteria, Geometric mean, Bobot akhir), <em>TOPSIS Data</em> (No, C1–C5), <em>TOPSIS Normalisasi</em> (r(C1)–r(C5)), <em>TOPSIS Terbobot</em> (v(C1)–v(C5)), <em>Solusi Ideal</em> (Kriteria, A+, A−), <em>Hasil TOPSIS</em> (No, D+, D−, Nilai preferensi, Peringkat). Sheet <em>Pembagi Normalisasi</em> (Kriteria, Pembagi) bersifat opsional.</li>
-      <li>Excel hanya <strong>pembanding</strong>: tidak mengubah hasil website. Berkas tidak disimpan di server dan nama responden di dalamnya tidak dibaca.</li>
-      <li>Nomor responden R1, R2, … mengikuti nomor urut di sheet Rekap, sama dengan urutan input responden di website. A1–A43 mengikuti nomor alternatif, sama dengan urutan data mobil.</li>
-      <li>Alternatif: gunakan templat CSV di bawah. Angka di CSV tersimpan <em>seperti yang tampil di sel</em>; atur format Number dengan minimal 8 desimal sebelum menyimpan. Pemisah , atau ; dan desimal , atau . dikenali.</li>
-    </ol>
-    <a class="btn btn-outline" href="?unduh=templat">Unduh Templat CSV (opsional)</a>
+    <div style="display:grid;gap:10px;margin-bottom:16px">
+      <div><span class="badge badge-blue">1</span> <strong>Siapkan Excel.</strong>
+        Pakai <strong>Excel penelitian Anda apa adanya</strong> (.xlsx), atau unduh
+        <a href="?unduh=templat_excel"><strong>Templat Excel</strong></a> lalu salin angka hasil hitungan manual ke sel kuning.</div>
+      <div><span class="badge badge-blue">2</span> <strong>Unggah</strong> berkasnya di bawah, lalu klik <em>Bandingkan</em>.</div>
+      <div><span class="badge badge-blue">3</span> <strong>Baca hasil.</strong> Hijau = sesuai (selisih ≤ <?= number_format(PAKAR_TOLERANSI, 6, ',', '') ?>), merah = tidak sesuai, abu-abu = belum diisi.</div>
+    </div>
+    <details style="margin-bottom:14px;font-size:.88rem">
+      <summary style="cursor:pointer"><strong>Sheet dan kolom yang dibaca</strong></summary>
+      <div class="table-wrap" style="margin-top:8px"><table>
+        <thead><tr><th>Sheet</th><th>Kolom yang dicari (menurut judul)</th></tr></thead>
+        <tbody>
+          <tr><td>Rekap Perhitungan AHP</td><td>No, Bobot C1–C5, λmaks, CI, CR</td></tr>
+          <tr><td>Agregasi AHP</td><td>Kriteria (C1–C5), Geometric mean…, Bobot akhir…</td></tr>
+          <tr><td>TOPSIS Data</td><td>No, C1–C5</td></tr>
+          <tr><td>TOPSIS Normalisasi</td><td>No, r(C1)–r(C5)</td></tr>
+          <tr><td>TOPSIS Terbobot</td><td>No, v(C1)–v(C5)</td></tr>
+          <tr><td>Solusi Ideal</td><td>Kriteria, A+, A−</td></tr>
+          <tr><td>Hasil TOPSIS</td><td>No, D+, D−, Nilai preferensi, Peringkat</td></tr>
+          <tr><td>Pembagi Normalisasi (opsional)</td><td>Kriteria, Pembagi</td></tr>
+        </tbody></table></div>
+      <ul style="margin:8px 0 0 18px;line-height:1.7">
+        <li>Excel hanya <strong>pembanding</strong>; tidak mengubah hasil website, berkas tidak disimpan di server, dan nama responden tidak dibaca.</li>
+        <li>R1, R2, … mengikuti kolom <em>No</em> di Rekap (sama dengan urutan input responden). A1–A43 mengikuti nomor alternatif (sama dengan urutan data mobil).</li>
+        <li>Simpan berkas dari Excel agar hasil rumus tersimpan. Sel kosong ditampilkan sebagai <em>Belum diisi</em>.</li>
+      </ul>
+    </details>
+    <details style="margin-bottom:14px;font-size:.88rem">
+      <summary style="cursor:pointer">Cara lama: templat CSV berkode butir (opsional)</summary>
+      <p style="margin:8px 0">Isi kolom <em>Nilai Excel</em> pada CSV (presisi penuh; atur format Number minimal 8 desimal sebelum menyimpan). Pemisah , atau ; dan desimal , atau . dikenali.</p>
+      <a class="btn btn-outline" href="?unduh=templat">Unduh Templat CSV</a>
+    </details>
     <form method="POST" enctype="multipart/form-data" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <?= csrf_field() ?>
       <input class="form-control" type="file" name="berkas" accept=".xlsx,.csv" style="max-width:360px">
