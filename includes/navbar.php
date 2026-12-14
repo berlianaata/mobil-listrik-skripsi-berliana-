@@ -135,7 +135,7 @@ $initials = strtoupper(substr($user['nama'] ?? 'U', 0, 1) . substr(explode(' ', 
   <!-- TOPBAR -->
   <header class="topbar">
     <div style="display:flex;align-items:center;gap:12px">
-      <button class="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"
+      <button class="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false"
               aria-label="Buka menu" style="display:none;background:none;border:1px solid var(--border-strong);border-radius:4px;padding:6px 8px;cursor:pointer;line-height:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <h1 class="topbar-title"><?= isset($pageTitle) ? clean($pageTitle) : 'Dashboard' ?></h1>
     </div>

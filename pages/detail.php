@@ -99,7 +99,7 @@ $bar = [
       </div>
       <div class="gal-thumbs" id="galThumbs"></div>
       <?php if ($warna): ?>
-        <div class="dt-sub">Pilihan warna <span>(klik untuk melihat fotonya)</span></div>
+        <div class="dt-sub">Pilihan warna<?php if (!empty($galData['Warna'])): ?> <span>(klik untuk melihat fotonya)</span><?php endif; ?></div>
         <div class="warna-chips" id="warnaChips">
           <?php foreach ($warna as $w): ?>
             <button type="button" data-warna="<?= clean($w) ?>"><?= clean($w) ?></button>
@@ -212,6 +212,12 @@ if ($mirip): ?>
     img.src = list[idx].url;
     cap.style.display = list[idx].cap ? '' : 'none'; cap.textContent = list[idx].cap || '';
     cnt.textContent = (idx + 1) + ' / ' + list.length;
+    // Tombol geser, penghitung, dan deretan gambar kecil hanya berguna bila fotonya lebih dari satu.
+    var banyak = list.length > 1;
+    document.getElementById('galPrev').style.display = banyak ? '' : 'none';
+    document.getElementById('galNext').style.display = banyak ? '' : 'none';
+    cnt.style.display = banyak ? '' : 'none';
+    thumbs.style.display = banyak ? '' : 'none';
     Array.prototype.forEach.call(thumbs.children, function (t, i) { t.className = i === idx ? 'active' : ''; });
     var chips = document.querySelectorAll('#warnaChips button');
     Array.prototype.forEach.call(chips, function (c) { c.className = (cur === 'Warna' && list[idx].cap === c.getAttribute('data-warna')) ? 'active' : ''; });
@@ -237,6 +243,14 @@ if ($mirip): ?>
     if (i < 0) { c.disabled = true; c.title = 'Foto warna ini belum tersedia'; c.style.opacity = .55; c.style.cursor = 'default'; return; }
     c.onclick = function () { cur = 'Warna'; idx = i; build(); };
   });
+  // Foto per warna hanya ditampilkan bila datanya ada. Bila belum ada, nama warna tetap
+  // ditampilkan sebagai informasi dan pengguna diberi tahu alasannya.
+  var chipBox = document.getElementById('warnaChips');
+  if (chipBox && !(data['Warna'] || []).length) {
+    var note = document.createElement('p'); note.className = 'gal-note';
+    note.textContent = 'Foto untuk tiap warna belum tersedia pada model ini, sehingga nama warna ditampilkan sebagai informasi saja.';
+    chipBox.parentNode.insertBefore(note, chipBox.nextSibling);
+  }
   build();
 })();
 </script>

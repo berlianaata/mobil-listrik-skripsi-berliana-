@@ -25,10 +25,10 @@ document.addEventListener('DOMContentLoaded', function () {
 function initSidebarToggle() {
     const toggle  = document.querySelector('.sidebar-toggle');
     const sidebar = document.getElementById('sidebar');
-    const overlay = document.createElement('div');
 
     if (!sidebar) return;
 
+    const overlay = document.createElement('div');
     overlay.id    = 'sidebar-overlay';
     overlay.style.cssText = `
         display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5);
@@ -36,17 +36,22 @@ function initSidebarToggle() {
     `;
     document.body.appendChild(overlay);
 
-    if (toggle) {
-        toggle.addEventListener('click', () => {
-            sidebar.classList.toggle('open');
-            overlay.style.display = sidebar.classList.contains('open') ? 'block' : 'none';
-        });
+    // Satu-satunya penangan buka/tutup menu (tombol tidak lagi memiliki onclick sendiri,
+    // sehingga satu klik tidak dihitung dua kali).
+    function atur(buka) {
+        sidebar.classList.toggle('open', buka);
+        overlay.style.display = buka ? 'block' : 'none';
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', buka ? 'true' : 'false');
+            toggle.setAttribute('aria-label', buka ? 'Tutup menu' : 'Buka menu');
+        }
     }
 
-    overlay.addEventListener('click', () => {
-        sidebar.classList.remove('open');
-        overlay.style.display = 'none';
-    });
+    if (toggle) toggle.addEventListener('click', () => atur(!sidebar.classList.contains('open')));
+    overlay.addEventListener('click', () => atur(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') atur(false); });
+    // Bila jendela dilebarkan sehingga menu tampil tetap, pastikan lapisan gelap ikut hilang.
+    window.addEventListener('resize', () => { if (window.innerWidth > 1100) atur(false); });
 }
 
 // -----------------------------------------
