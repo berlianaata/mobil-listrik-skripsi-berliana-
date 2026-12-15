@@ -125,6 +125,10 @@ function initProgressBars() {
 // AHP MATRIX HELPERS
 // -----------------------------------------
 function initMatrixHelpers() {
+    // Halaman Penilaian AHP memiliki penanganan sendiri (pages/ahp.php) yang menerima pecahan
+    // seperti 1/3; di sini cukup dilewati supaya tidak menimpa tampilannya.
+    if (typeof window.updateRecipr === 'function') return;
+
     // Update sel resiprokal otomatis
     document.querySelectorAll('.matrix-input').forEach(inp => {
         inp.addEventListener('input', function () {
@@ -214,8 +218,9 @@ function initFormValidation() {
             const inputs = formAHP.querySelectorAll('.matrix-input');
             let valid = true;
             inputs.forEach(inp => {
-                const val = parseFloat(inp.value);
-                if (isNaN(val) || val <= 0) {
+                // Mendukung desimal berkoma (0,5) dan pecahan (1/3) bila halaman menyediakan pembacanya.
+                const val = (typeof window.bacaNilai === 'function') ? window.bacaNilai(inp.value) : parseFloat(inp.value);
+                if (val === null || isNaN(val) || val <= 0) {
                     inp.style.borderColor = 'var(--danger)';
                     valid = false;
                 } else {

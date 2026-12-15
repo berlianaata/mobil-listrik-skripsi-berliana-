@@ -722,3 +722,20 @@ button.menu-item {
   .topbar-title { font-size: 1rem; }
   .table-wrap, .table-responsive { -webkit-overflow-scrolling: touch; }
 }
+
+/* ============================================================
+   Perapian tata letak
+   ============================================================ */
+/* Banner dashboard: saat tersusun ke bawah, kotak teks tidak dipaksa setinggi 320 px */
+@media (max-width: 860px) { .dash-hero-text { flex: 0 0 auto; } }
+/* Keterangan kriteria di tabel spesifikasi (mis. "C2 · benefit") tidak terpecah dua baris */
+.dt-table td.k { white-space: nowrap; }
+/* Kartu angka: isi rata atas dan tersusun ke bawah di layar sempit */
+@media (max-width: 560px) { .stat-card { flex-direction: column; align-items: flex-start; gap: 10px; } }
+/* Baris tombol form: boleh turun baris dan tidak keluar dari kartu */
+.form-aksi { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.form-aksi .btn-primary { flex: 1 1 200px; }
+/* Matriks AHP: keterangan pilihan di bawah tiap kotak isian */
+.matrix-input.invalid { border-color: var(--danger, #dc2626); background: #FEF2F2; }
+.cell-note { font-size: .68rem; color: var(--text-muted); margin-top: 3px; min-height: 1em; line-height: 1.2; }
+.cell-note.bad { color: var(--danger, #dc2626); }

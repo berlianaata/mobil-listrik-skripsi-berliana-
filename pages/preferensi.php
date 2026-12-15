@@ -129,8 +129,8 @@ include __DIR__ . '/../includes/navbar.php';
           </small>
         </div>
 
-        <div style="display:flex;gap:10px;margin-top:20px">
-          <button type="submit" class="btn btn-primary" style="flex:1">
+        <div class="form-aksi">
+          <button type="submit" class="btn btn-primary">
             Simpan &amp; Lanjut ke AHP
           </button>
           <a href="<?= APP_URL ?>/pages/katalog.php"

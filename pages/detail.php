@@ -106,15 +106,7 @@ $bar = [
             <button type="button" data-warna="<?= clean($w) ?>"><?= clean($w) ?></button>
           <?php endforeach; ?>
         </div>
-      <?php elseif ($warna): ?>
-        <?php // Tanpa foto per warna: nama warna hanya informasi (teks biasa, bukan tombol). ?>
-        <div class="dt-sub">Warna tersedia</div>
-        <div class="warna-chips warna-info">
-          <?php foreach ($warna as $w): ?>
-            <span><?= clean($w) ?></span>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
+      <?php endif; // Tanpa foto per warna: bagian warna tidak ditampilkan. ?>
     </div>
   </div>
 
