@@ -659,7 +659,7 @@ tbody tr:last-child td { border-bottom: none; }
 .dt-price { text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
 .dt-price small { color:var(--text-muted); font-size:.75rem; }
 .dt-price strong { font-size:1.6rem; color:var(--primary); line-height:1.1; }
-.dt-layout { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px; align-items:start; margin-bottom:20px; }
+.dt-layout { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px; align-items:stretch; margin-bottom:20px; }
 .dt-side { display:flex; flex-direction:column; gap:16px; }
 .dt-tiles { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 .dt-tiles div { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; box-shadow:var(--shadow-card); }
@@ -684,7 +684,7 @@ tbody tr:last-child td { border-bottom: none; }
 @media (max-width:900px) { .dt-layout { grid-template-columns:1fr; } .dt-price { align-items:flex-start; text-align:left; } .dt-title { font-size:1.6rem; } }
 .dt-stack { display:flex; flex-direction:column; gap:20px; }
 .dt-table div.k { font-size:.7rem; color:var(--text-muted); text-align:right; margin-top:2px; }
-.dt-bottom { align-items:start; }
+.dt-bottom { align-items:stretch; }
 
 /* ===== Penyempurnaan tampilan (layar kecil dan sentuh) ===== */
 .tab-nav { overflow-x: auto; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
@@ -739,3 +739,11 @@ button.menu-item {
 .matrix-input.invalid { border-color: var(--danger, #dc2626); background: #FEF2F2; }
 .cell-note { font-size: .68rem; color: var(--text-muted); margin-top: 3px; min-height: 1em; line-height: 1.2; }
 .cell-note.bad { color: var(--danger, #dc2626); }
+
+/* Detail mobil: kartu yang sebaris sama tinggi (tepi bawah sejajar); kartu terakhir di tumpukan mengisi sisa tinggi */
+.dt-stack > .card:last-child { flex: 1; }
+/* Layar lebar: empat angka ringkas dalam satu baris supaya kolom kanan tidak jauh lebih tinggi dari foto */
+@media (min-width: 1300px) {
+  .dt-tiles { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .dt-tiles div { padding: 12px 12px; }
+}
