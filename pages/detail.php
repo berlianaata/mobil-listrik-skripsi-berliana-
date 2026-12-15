@@ -98,11 +98,20 @@ $bar = [
         <span class="gal-count" id="galCount"></span>
       </div>
       <div class="gal-thumbs" id="galThumbs"></div>
-      <?php if ($warna): ?>
-        <div class="dt-sub">Pilihan warna<?php if (!empty($galData['Warna'])): ?> <span>(klik untuk melihat fotonya)</span><?php endif; ?></div>
+      <?php if ($warna && !empty($galData['Warna'])): ?>
+        <?php // Foto per warna tersedia: nama warna menjadi tombol yang mengganti foto. ?>
+        <div class="dt-sub">Pilihan warna <span>(klik untuk melihat fotonya)</span></div>
         <div class="warna-chips" id="warnaChips">
           <?php foreach ($warna as $w): ?>
             <button type="button" data-warna="<?= clean($w) ?>"><?= clean($w) ?></button>
+          <?php endforeach; ?>
+        </div>
+      <?php elseif ($warna): ?>
+        <?php // Tanpa foto per warna: nama warna hanya informasi (teks biasa, bukan tombol). ?>
+        <div class="dt-sub">Warna tersedia</div>
+        <div class="warna-chips warna-info">
+          <?php foreach ($warna as $w): ?>
+            <span><?= clean($w) ?></span>
           <?php endforeach; ?>
         </div>
       <?php endif; ?>
@@ -224,6 +233,8 @@ if ($mirip): ?>
   }
   function build() {
     tabBox.innerHTML = '';
+    // Satu kategori dengan satu foto: label tab tidak berguna, jadi disembunyikan.
+    tabBox.style.display = (tabs.length === 1 && data[tabs[0]].length === 1) ? 'none' : '';
     tabs.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button'; b.textContent = t + ' (' + data[t].length + ')';
       b.className = t === cur ? 'active' : ''; b.onclick = function () { cur = t; idx = 0; build(); }; tabBox.appendChild(b);
@@ -243,14 +254,6 @@ if ($mirip): ?>
     if (i < 0) { c.disabled = true; c.title = 'Foto warna ini belum tersedia'; c.style.opacity = .55; c.style.cursor = 'default'; return; }
     c.onclick = function () { cur = 'Warna'; idx = i; build(); };
   });
-  // Foto per warna hanya ditampilkan bila datanya ada. Bila belum ada, nama warna tetap
-  // ditampilkan sebagai informasi dan pengguna diberi tahu alasannya.
-  var chipBox = document.getElementById('warnaChips');
-  if (chipBox && !(data['Warna'] || []).length) {
-    var note = document.createElement('p'); note.className = 'gal-note';
-    note.textContent = 'Foto untuk tiap warna belum tersedia pada model ini, sehingga nama warna ditampilkan sebagai informasi saja.';
-    chipBox.parentNode.insertBefore(note, chipBox.nextSibling);
-  }
   build();
 })();
 </script>
