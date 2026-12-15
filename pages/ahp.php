@@ -44,10 +44,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         for ($j = $i + 1; $j < $n; $j++) {
             $mentah = paramTeks($baris, $j, '', 50);
             $label  = $kriteria[$i]['kode'] . ' dibanding ' . $kriteria[$j]['kode'];
-            $v = str_replace(',', '.', $mentah);
             if ($mentah === '') { $errAhp[] = "$label belum diisi"; continue; }
-            if (!is_numeric($v) || (float)$v < 0.111 - 1e-12 || (float)$v > 9) { $errAhp[] = "$label ($mentah) di luar 0,111–9"; continue; }
-            $nilaiOk[$i][$j] = (float)$v;
+            $v = parseNilaiSkala($mentah);   // desimal (0,5) atau pecahan (1/3)
+            if ($v === null || $v < 0.111 - 1e-12 || $v > 9) { $errAhp[] = "$label ($mentah) harus 1–9 atau pecahan 1/2–1/9 (mis. 3, 0,5, atau 1/3)"; continue; }
+            $nilaiOk[$i][$j] = $v;
         }
     }
     if ($errAhp) {
@@ -116,10 +116,20 @@ include __DIR__ . '/../includes/navbar.php';
 
 <!-- INFO BOX -->
 <div class="info-box fade-up">
-  <strong>Cara Mengisi Matriks AHP:</strong>
-  Bandingkan setiap pasangan kriteria menggunakan <strong>skala Saaty 1–9</strong>.
-  Nilai > 1 berarti kriteria baris lebih penting dari kriteria kolom.
-  Nilai 1/x diisi otomatis. Pastikan CR ≤ 0.1 agar hasil konsisten.
+  <strong>Cara mengisi matriks AHP:</strong>
+  Setiap kotak membandingkan kriteria di <strong>baris</strong> dengan kriteria di <strong>kolom</strong>.
+  <ul style="margin:8px 0 0 18px;line-height:1.7">
+    <li>Isi <strong>1</strong> bila keduanya sama penting.</li>
+    <li>Isi <strong>2–9</strong> bila kriteria <strong>baris</strong> yang lebih penting (makin besar, makin kuat).</li>
+    <li>Isi <strong>pecahan</strong> (<strong>1/2</strong> sampai <strong>1/9</strong>, atau desimal seperti 0,333) bila kriteria <strong>kolom</strong> yang lebih penting.</li>
+  </ul>
+  <div style="margin-top:8px">
+    Contoh kotak <strong><?= clean($kriteria[0]['kode']) ?> × <?= clean($kriteria[1]['kode']) ?></strong>
+    (<?= clean($kriteria[0]['nama']) ?> dibanding <?= clean($kriteria[1]['nama']) ?>):
+    isi <strong>3</strong> bila <?= clean($kriteria[0]['kode']) ?> sedikit lebih penting, isi <strong>1/3</strong> bila
+    <?= clean($kriteria[1]['kode']) ?> yang sedikit lebih penting. Di bawah kotak akan tampil kriteria mana yang Anda pilih.
+    Kotak di bawah diagonal terisi otomatis (kebalikannya). Pastikan CR ≤ 0,1 agar hasil konsisten.
+  </div>
 </div>
 
 <!-- BOBOT PAKAR -->
@@ -164,7 +174,8 @@ include __DIR__ . '/../includes/navbar.php';
       <div class="saaty-item"><div class="num">9</div><div class="desc">Mutlak Lebih Penting</div></div>
     </div>
     <p style="font-size:0.78rem;color:var(--text-muted);margin-top:10px">
-      Pecahan (misal 1/3) berarti kriteria kolom <em>lebih penting</em> dari kriteria baris. Isi hanya <strong>nilai ≥ 1</strong>; nilai kebalikan diisi otomatis.
+      Pecahan (misal 1/3) berarti kriteria kolom <em>lebih penting</em> dari kriteria baris, sama kuatnya dengan angka 3 untuk arah sebaliknya.
+      Anda boleh mengetik pecahan (<strong>1/3</strong>) atau desimal (<strong>0,333</strong>); kotak di bawah diagonal terisi otomatis.
     </p>
   </div>
 </div>
@@ -209,17 +220,18 @@ include __DIR__ . '/../includes/navbar.php';
                     <div class="cell-diagonal">1</div>
                     <input type="hidden" name="m[<?=$i?>][<?=$j?>]" value="1">
                   <?php elseif ($j > $i): ?>
-                    <input type="number" class="matrix-input"
+                    <input type="text" inputmode="decimal" autocomplete="off" class="matrix-input"
                            name="m[<?=$i?>][<?=$j?>]"
                            id="m_<?=$i?>_<?=$j?>"
-                           min="0.111" max="9" step="0.001"
-                           value="<?= $savedVal ? formatAngka($savedVal,3) : '1.000' ?>"
-                           title="<?= clean($ki['kode']) ?> vs <?= clean($kj['kode']) ?>"
-                           onchange="updateRecipr(<?=$i?>,<?=$j?>)">
+                           placeholder="1"
+                           aria-describedby="n_<?=$i?>_<?=$j?>"
+                           value="<?= $savedVal ? clean(tampilNilaiSkala((float)$savedVal)) : '1' ?>"
+                           title="<?= clean($ki['kode']) ?> dibanding <?= clean($kj['kode']) ?>: isi 1–9 bila <?= clean($ki['kode']) ?> lebih penting, atau pecahan 1/2–1/9 bila <?= clean($kj['kode']) ?> lebih penting">
+                    <div class="cell-note" id="n_<?=$i?>_<?=$j?>"></div>
                   <?php else: ?>
                     <div class="cell-lower" id="r_<?=$i?>_<?=$j?>">
                       <?= ($savedVal !== null && $savedVal != 0)
-                            ? formatAngka($savedVal, 3)
+                            ? clean(tampilNilaiSkala((float)$savedVal))
                             : '1/x' ?>
                     </div>
                     <input type="hidden" name="m[<?=$i?>][<?=$j?>]"
@@ -418,34 +430,61 @@ CR    = CI / RI  =  <?=$hasil['CI']?> / <?=$hasil['RI']?>  =  <?=$hasil['CR']?>
 <?php endif; ?>
 
 <script>
-// --- Update sel resiprokal ---
-function updateRecipr(i, j) {
-  const inp = document.getElementById('m_' + i + '_' + j);
-  const val = parseFloat(inp.value);
-  if (!val || val <= 0) return;
-  const recip = 1 / val;
+// --- Penilaian berpasangan: terima desimal (0,5) atau pecahan (1/3) ---
+const KODE_KRITERIA = <?= json_encode(array_column($kriteria, 'kode'), JSON_UNESCAPED_UNICODE) ?>;
 
-  // Update tampilan sel bawah
-  const display = document.getElementById('r_' + j + '_' + i);
-  const hidden  = document.getElementById('h_' + j + '_' + i);
-  if (display) display.textContent = recip.toFixed(3);
-  if (hidden)  hidden.value = recip.toFixed(6);
+function bacaNilai(teks) {
+  const t = String(teks).replace(/\s+/g, '').replace(/,/g, '.');
+  let v;
+  if (/^\d*\.?\d+$/.test(t)) v = parseFloat(t);
+  else if (/^\d*\.?\d+\/\d*\.?\d+$/.test(t)) { const p = t.split('/'); v = parseFloat(p[0]) / parseFloat(p[1]); }
+  else return null;
+  return (isFinite(v) && v > 0) ? v : null;
+}
+// Tampilan: 3, 1/3, atau desimal 3 angka.
+function tampilNilai(v) {
+  const r = Math.round(v);
+  if (Math.abs(v - r) < 1e-6 && r >= 1) return String(r);
+  const k = Math.round(1 / v);
+  if (Math.abs(1 / v - k) < 1e-4 && k >= 2) return '1/' + k;
+  return v.toFixed(3);
 }
 
-// Inisialisasi semua resiprokal saat load
+function updateRecipr(i, j) {
+  const inp  = document.getElementById('m_' + i + '_' + j);
+  const note = document.getElementById('n_' + i + '_' + j);
+  const v = bacaNilai(inp.value);
+  const display = document.getElementById('r_' + j + '_' + i);
+  const hidden  = document.getElementById('h_' + j + '_' + i);
+  if (v === null || v < 0.111 - 1e-9 || v > 9) {
+    inp.classList.add('invalid');
+    if (note) { note.textContent = 'Isi 1–9 atau 1/2–1/9'; note.className = 'cell-note bad'; }
+    return;
+  }
+  inp.classList.remove('invalid');
+  if (display) display.textContent = tampilNilai(1 / v);
+  if (hidden)  hidden.value = (1 / v).toFixed(6);
+  if (note) {
+    if (Math.abs(v - 1) < 1e-6)  { note.textContent = 'Sama penting'; }
+    else if (v > 1)              { note.textContent = KODE_KRITERIA[i] + ' lebih penting'; }
+    else                         { note.textContent = KODE_KRITERIA[j] + ' lebih penting'; }
+    note.className = 'cell-note';
+  }
+}
+
+// Inisialisasi semua kotak saat halaman dimuat, dan saat diubah
 document.querySelectorAll('.matrix-input').forEach(inp => {
-  inp.addEventListener('change', function() {
-    const [, i, j] = this.id.split('_').map(Number);
-    updateRecipr(i, j);
-  });
-  inp.dispatchEvent(new Event('change'));
+  const [, i, j] = inp.id.split('_').map(Number);
+  inp.addEventListener('input',  () => updateRecipr(i, j));
+  inp.addEventListener('change', () => updateRecipr(i, j));
+  updateRecipr(i, j);
 });
 
 // Reset matriks
 function resetMatrix() {
   if (!confirm('Reset semua nilai matriks menjadi 1?')) return;
   document.querySelectorAll('.matrix-input').forEach(inp => {
-    inp.value = '1.000';
+    inp.value = '1';
     inp.dispatchEvent(new Event('change'));
   });
 }

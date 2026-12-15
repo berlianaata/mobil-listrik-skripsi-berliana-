@@ -292,6 +292,18 @@ function parseNilaiSkala(string $teks): ?float {
     return round($v, 10);
 }
 
+/**
+ * Menampilkan nilai perbandingan untuk isian: bilangan bulat ("3"), pecahan ("1/3"), atau desimal 3 angka.
+ * Hanya tampilan; nilai yang disimpan dan dihitung tidak diubah.
+ */
+function tampilNilaiSkala(float $v): string {
+    if ($v <= 0) return '1';
+    if (abs($v - round($v)) < 1e-6 && round($v) >= 1) return (string)(int)round($v);
+    $k = (int)round(1 / $v);
+    if ($k >= 2 && abs(1 / $v - $k) < 1e-4) return '1/' . $k;
+    return number_format($v, 3, '.', '');
+}
+
 // Mengambil parameter sebagai bilangan bulat; selain bilangan bulat dianggap $bawaan.
 function paramInt(array $sumber, $kunci, $bawaan = 0) {
     $nilai = $sumber[$kunci] ?? null;
