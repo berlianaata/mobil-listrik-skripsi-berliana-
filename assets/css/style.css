@@ -736,6 +736,7 @@ button.menu-item {
 .form-aksi { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 .form-aksi .btn-primary { flex: 1 1 200px; }
 /* Matriks AHP: keterangan pilihan di bawah tiap kotak isian */
+.matrix-input.saran { border-color: #c2410c; background: #fff7ed; box-shadow: 0 0 0 2px rgba(194,65,12,.15); }
 .matrix-input.invalid { border-color: var(--danger, #dc2626); background: #FEF2F2; }
 .cell-note { font-size: .68rem; color: var(--text-muted); margin-top: 3px; min-height: 1em; line-height: 1.2; }
 .cell-note.bad { color: var(--danger, #dc2626); }
@@ -747,3 +748,8 @@ button.menu-item {
   .dt-tiles { grid-template-columns: repeat(4, 1fr); gap: 10px; }
   .dt-tiles div { padding: 12px 12px; }
 }
+
+/* Pesan kesalahan per kolom (formulir login/daftar) */
+.field-error { color: #B42318; font-size: .78rem; margin-top: 5px; line-height: 1.4; }
+.field-error[hidden] { display: none; }
+.form-control.is-invalid { border-color: #B42318; background: #FEF3F2; }

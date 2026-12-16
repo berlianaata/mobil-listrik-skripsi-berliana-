@@ -101,6 +101,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // --- Ambil bobot tersimpan ---
 $bobotSimpan = getBobotAHP($userId);
+$stBobot     = statusBobotPengguna($userId);
+$tidakKonsisten = $stBobot['ada'] && !$stBobot['konsisten'];
+
+// Saran revisi (petunjuk saja) bila penilaian tersimpan belum konsisten
+$saran = []; $saranSel = [];
+if ($tidakKonsisten) {
+    $bobotKode = [];
+    foreach ($bobotSimpan as $b) $bobotKode[$b['kode']] = (float)$b['bobot'];
+    $saran = saranRevisiAHP($matriksSimpan, $bobotKode, array_column($kriteria, 'kode'));
+    foreach ($saran as $sr) $saranSel[$sr['i'] . '_' . $sr['j']] = $sr;
+}
 
 include __DIR__ . '/../includes/header.php';
 include __DIR__ . '/../includes/navbar.php';
@@ -131,6 +142,36 @@ include __DIR__ . '/../includes/navbar.php';
     Kotak di bawah diagonal terisi otomatis (kebalikannya). Pastikan CR ≤ 0,1 agar hasil konsisten.
   </div>
 </div>
+
+<?php if ($tidakKonsisten): ?>
+<!-- PENILAIAN BELUM KONSISTEN -->
+<div class="card fade-up mb-4" id="saranRevisi" style="border-left:4px solid #c2410c">
+  <div class="card-header"><h3>Penilaian terakhir Anda belum konsisten</h3>
+    <span class="badge badge-red">CR = <?= formatAngka($stBobot['cr'], 4) ?> (batas 0,1)</span></div>
+  <div class="card-body" style="font-size:.9rem;line-height:1.7">
+    <p>
+      Konsisten berarti penilaian Anda tidak saling bertentangan (misalnya A lebih penting dari B, B lebih penting dari C,
+      tetapi C dinilai lebih penting dari A). Selama CR masih di atas 0,1, tombol <strong>Lanjut ke TOPSIS</strong> belum terbuka
+      dan riwayat belum tersimpan, karena riwayat dicatat setelah TOPSIS dijalankan.
+    </p>
+    <?php if ($saran): ?>
+    <p style="margin-top:8px"><strong>Cara memperbaiki:</strong> ubah kotak yang ditandai <span style="color:#c2410c;font-weight:700">oranye</span>
+      pada matriks di bawah, lalu klik <strong>Hitung Bobot AHP</strong> lagi. Pasangan yang paling tidak sejalan dengan penilaian Anda yang lain:</p>
+    <ul style="margin:6px 0 0 20px">
+      <?php foreach ($saran as $sr): $kk = $kriteria[$sr['i']]; $kl = $kriteria[$sr['j']]; ?>
+      <li><strong><?= clean($sr['ki']) ?> × <?= clean($sr['kj']) ?></strong>
+        (<?= clean($kk['nama']) ?> dibanding <?= clean($kl['nama']) ?>): sekarang
+        <strong><?= clean(tampilNilaiSkala($sr['isian'])) ?></strong>, coba
+        <strong><?= clean(tampilNilaiSkala($sr['saran'])) ?></strong>.</li>
+      <?php endforeach; ?>
+    </ul>
+    <p class="text-muted" style="font-size:.78rem;margin-top:6px">Ini hanya saran. Anda boleh memakai nilai lain sesuai pendapat Anda, asalkan hasil akhirnya konsisten.</p>
+    <?php endif; ?>
+    <p style="margin-top:10px">Bila ingin langsung melihat rekomendasi, Anda dapat memakai bobot pakar:
+      <a href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar" style="font-weight:600">Lihat Rekomendasi Pakar</a>.</p>
+  </div>
+</div>
+<?php endif; ?>
 
 <!-- BOBOT PAKAR -->
 <div class="card fade-up mb-4">
@@ -220,7 +261,7 @@ include __DIR__ . '/../includes/navbar.php';
                     <div class="cell-diagonal">1</div>
                     <input type="hidden" name="m[<?=$i?>][<?=$j?>]" value="1">
                   <?php elseif ($j > $i): ?>
-                    <input type="text" inputmode="decimal" autocomplete="off" class="matrix-input"
+                    <input type="text" inputmode="decimal" autocomplete="off" class="matrix-input<?= isset($saranSel[$i.'_'.$j]) ? ' saran' : '' ?>"
                            name="m[<?=$i?>][<?=$j?>]"
                            id="m_<?=$i?>_<?=$j?>"
                            placeholder="1"
@@ -256,12 +297,15 @@ include __DIR__ . '/../includes/navbar.php';
         <button type="button" class="btn btn-outline" onclick="isiContoh()">
           Isi Contoh Nilai
         </button>
-        <?php if (!empty($bobotSimpan)): ?>
+        <?php if ($stBobot['ada'] && $stBobot['konsisten']): ?>
           <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-secondary">
             Lanjut ke TOPSIS 
           </a>
         <?php endif; ?>
       </div>
+      <?php if ($tidakKonsisten): ?>
+        <p class="text-muted" style="font-size:.8rem;margin-top:10px">Tombol <strong>Lanjut ke TOPSIS</strong> muncul setelah penilaian Anda konsisten (CR ≤ 0,1).</p>
+      <?php endif; ?>
     </form>
   </div>
 </div>
@@ -285,7 +329,7 @@ include __DIR__ . '/../includes/navbar.php';
           CI = <strong><?= $hasil['CI'] ?></strong> |
           RI = <strong><?= $hasil['RI'] ?></strong> |
           CR = <strong><?= $hasil['CR'] ?></strong>
-          <?= $hasil['konsisten'] ? '— Lanjutkan ke TOPSIS' : '— Revisi matriks perbandingan' ?>
+          <?= $hasil['konsisten'] ? '— Lanjutkan ke TOPSIS' : '— Revisi matriks perbandingan (lihat kotak saran di atas)' ?>
         </div>
       </div>
     </div>
@@ -521,4 +565,7 @@ document.getElementById('hasilAHP')?.scrollIntoView({behavior:'smooth', block:'s
 <?php endif; ?>
 </script>
 
+<?php if ($tidakKonsisten && $_SERVER['REQUEST_METHOD'] === 'POST'): ?>
+<script>document.getElementById('saranRevisi')?.scrollIntoView({behavior:'smooth',block:'center'});</script>
+<?php endif; ?>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
