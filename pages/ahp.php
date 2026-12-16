@@ -99,6 +99,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// --- Pilihan dropdown skala Saaty (nilai yang dikirim/disimpan tetap angka Saaty 1–9 atau 1/2–1/9) ---
+$kataSkala = [9 => 'mutlak lebih penting', 8 => 'hampir mutlak lebih penting', 7 => 'sangat lebih penting',
+              6 => 'jelas lebih penting',  5 => 'lebih penting',             4 => 'cukup lebih penting',
+              3 => 'sedikit lebih penting', 2 => 'agak lebih penting'];
+// Urutan dari "kriteria baris jauh lebih penting" (9) ... "sama" (1) ... "kriteria kolom jauh lebih penting" (1/9)
+function pilihanSkala(string $kodeI, string $kodeJ, array $kata): array {
+    $o = [];
+    for ($k = 9; $k >= 2; $k--) $o[] = [(string)$k, (float)$k, $kodeI . ' ' . $kata[$k]];
+    $o[] = ['1', 1.0, 'Sama penting'];
+    for ($k = 2; $k <= 9; $k++) $o[] = ['1/' . $k, 1 / $k, $kodeJ . ' ' . $kata[$k]];
+    return $o;
+}
+
 // --- Ambil bobot tersimpan ---
 $bobotSimpan = getBobotAHP($userId);
 $stBobot     = statusBobotPengguna($userId);
@@ -127,19 +140,20 @@ include __DIR__ . '/../includes/navbar.php';
 
 <!-- INFO BOX -->
 <div class="info-box fade-up">
-  <strong>Cara mengisi matriks AHP:</strong>
-  Setiap kotak membandingkan kriteria di <strong>baris</strong> dengan kriteria di <strong>kolom</strong>.
+  <strong>Cara mengisi:</strong> pada setiap kotak, <strong>pilih kriteria mana yang menurut Anda lebih penting</strong>,
+  lalu seberapa besar bedanya. Kotak hanya meminta Anda membandingkan <strong>dua kriteria sekaligus</strong>
+  (tulisan kecil di atas pilihan, misalnya <em>C1 vs C2</em>).
   <ul style="margin:8px 0 0 18px;line-height:1.7">
-    <li>Isi <strong>1</strong> bila keduanya sama penting.</li>
-    <li>Isi <strong>2–9</strong> bila kriteria <strong>baris</strong> yang lebih penting (makin besar, makin kuat).</li>
-    <li>Isi <strong>pecahan</strong> (<strong>1/2</strong> sampai <strong>1/9</strong>, atau desimal seperti 0,333) bila kriteria <strong>kolom</strong> yang lebih penting.</li>
+    <li>Pilihan <strong>teratas</strong> berarti kriteria di <strong>baris</strong> (kiri) jauh lebih penting.</li>
+    <li><strong>Sama penting</strong> ada di tengah.</li>
+    <li>Pilihan <strong>terbawah</strong> berarti kriteria di <strong>kolom</strong> (atas) jauh lebih penting.</li>
   </ul>
   <div style="margin-top:8px">
-    Contoh kotak <strong><?= clean($kriteria[0]['kode']) ?> × <?= clean($kriteria[1]['kode']) ?></strong>
-    (<?= clean($kriteria[0]['nama']) ?> dibanding <?= clean($kriteria[1]['nama']) ?>):
-    isi <strong>3</strong> bila <?= clean($kriteria[0]['kode']) ?> sedikit lebih penting, isi <strong>1/3</strong> bila
-    <?= clean($kriteria[1]['kode']) ?> yang sedikit lebih penting. Di bawah kotak akan tampil kriteria mana yang Anda pilih.
-    Kotak di bawah diagonal terisi otomatis (kebalikannya). Pastikan CR ≤ 0,1 agar hasil konsisten.
+    Contoh kotak <strong><?= clean($kriteria[0]['kode']) ?> vs <?= clean($kriteria[1]['kode']) ?></strong>
+    (<?= clean($kriteria[0]['nama']) ?> dibanding <?= clean($kriteria[1]['nama']) ?>): bila Harga sedikit lebih penting dari Jangkauan,
+    pilih <em><?= clean($kriteria[0]['kode']) ?> sedikit lebih penting</em> (tercatat sebagai nilai 3); bila Jangkauan yang sedikit lebih penting, pilih
+    <em><?= clean($kriteria[1]['kode']) ?> sedikit lebih penting</em> (tercatat 1/3). Kotak di bawah diagonal terisi otomatis (kebalikannya).
+    Pastikan CR ≤ 0,1 agar hasil konsisten.
   </div>
 </div>
 
@@ -215,8 +229,8 @@ include __DIR__ . '/../includes/navbar.php';
       <div class="saaty-item"><div class="num">9</div><div class="desc">Mutlak Lebih Penting</div></div>
     </div>
     <p style="font-size:0.78rem;color:var(--text-muted);margin-top:10px">
-      Pecahan (misal 1/3) berarti kriteria kolom <em>lebih penting</em> dari kriteria baris, sama kuatnya dengan angka 3 untuk arah sebaliknya.
-      Anda boleh mengetik pecahan (<strong>1/3</strong>) atau desimal (<strong>0,333</strong>); kotak di bawah diagonal terisi otomatis.
+      Angka di atas adalah nilai skala Saaty yang tercatat di balik pilihan Anda. Bila kriteria <em>kolom</em> yang lebih penting,
+      nilainya pecahan kebalikannya (misalnya 1/3 berarti kriteria kolom sedikit lebih penting, sama kuatnya dengan 3 untuk arah sebaliknya).
     </p>
   </div>
 </div>
@@ -261,13 +275,24 @@ include __DIR__ . '/../includes/navbar.php';
                     <div class="cell-diagonal">1</div>
                     <input type="hidden" name="m[<?=$i?>][<?=$j?>]" value="1">
                   <?php elseif ($j > $i): ?>
-                    <input type="text" inputmode="decimal" autocomplete="off" class="matrix-input<?= isset($saranSel[$i.'_'.$j]) ? ' saran' : '' ?>"
-                           name="m[<?=$i?>][<?=$j?>]"
-                           id="m_<?=$i?>_<?=$j?>"
-                           placeholder="1"
-                           aria-describedby="n_<?=$i?>_<?=$j?>"
-                           value="<?= $savedVal ? clean(tampilNilaiSkala((float)$savedVal)) : '1' ?>"
-                           title="<?= clean($ki['kode']) ?> dibanding <?= clean($kj['kode']) ?>: isi 1–9 bila <?= clean($ki['kode']) ?> lebih penting, atau pecahan 1/2–1/9 bila <?= clean($kj['kode']) ?> lebih penting">
+                    <?php
+                      $nilaiAwal = ($savedVal !== null && $savedVal > 0) ? (float)$savedVal : 1.0;
+                      $opsi = pilihanSkala($ki['kode'], $kj['kode'], $kataSkala);
+                      $ada = false;
+                      foreach ($opsi as $op) if (abs($op[1] - $nilaiAwal) < 1e-3) { $ada = true; break; }
+                    ?>
+                    <div class="cell-cap"><?= clean($ki['kode']) ?> vs <?= clean($kj['kode']) ?></div>
+                    <select class="matrix-input matrix-select<?= isset($saranSel[$i.'_'.$j]) ? ' saran' : '' ?>"
+                            name="m[<?=$i?>][<?=$j?>]" id="m_<?=$i?>_<?=$j?>"
+                            aria-describedby="n_<?=$i?>_<?=$j?>"
+                            aria-label="Perbandingan <?= clean($ki['nama']) ?> dengan <?= clean($kj['nama']) ?>">
+                      <?php foreach ($opsi as $op): $sel = $ada && abs($op[1] - $nilaiAwal) < 1e-3; ?>
+                        <option value="<?= clean($op[0]) ?>"<?= $sel ? ' selected' : '' ?>><?= clean($op[2]) ?></option>
+                      <?php endforeach; ?>
+                      <?php if (!$ada): /* nilai tersimpan di luar skala bulat (mis. hasil rata-rata pakar) tetap dipertahankan */ ?>
+                        <option value="<?= clean(rtrim(rtrim(sprintf('%.6f', $nilaiAwal), '0'), '.')) ?>" selected>Nilai khusus: <?= clean(tampilNilaiSkala($nilaiAwal)) ?></option>
+                      <?php endif; ?>
+                    </select>
                     <div class="cell-note" id="n_<?=$i?>_<?=$j?>"></div>
                   <?php else: ?>
                     <div class="cell-lower" id="r_<?=$i?>_<?=$j?>">
@@ -502,16 +527,16 @@ function updateRecipr(i, j) {
   const hidden  = document.getElementById('h_' + j + '_' + i);
   if (v === null || v < 0.111 - 1e-9 || v > 9) {
     inp.classList.add('invalid');
-    if (note) { note.textContent = 'Isi 1–9 atau 1/2–1/9'; note.className = 'cell-note bad'; }
+    if (note) { note.textContent = 'Pilih salah satu pilihan'; note.className = 'cell-note bad'; }
     return;
   }
   inp.classList.remove('invalid');
   if (display) display.textContent = tampilNilai(1 / v);
   if (hidden)  hidden.value = (1 / v).toFixed(6);
   if (note) {
-    if (Math.abs(v - 1) < 1e-6)  { note.textContent = 'Sama penting'; }
-    else if (v > 1)              { note.textContent = KODE_KRITERIA[i] + ' lebih penting'; }
-    else                         { note.textContent = KODE_KRITERIA[j] + ' lebih penting'; }
+    if (Math.abs(v - 1) < 1e-6)  { note.textContent = 'Nilai 1'; }
+    else if (v > 1)              { note.textContent = KODE_KRITERIA[i] + ' lebih penting · nilai ' + tampilNilai(v); }
+    else                         { note.textContent = KODE_KRITERIA[j] + ' lebih penting · nilai ' + tampilNilai(v); }
     note.className = 'cell-note';
   }
 }

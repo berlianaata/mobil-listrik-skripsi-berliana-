@@ -753,3 +753,7 @@ button.menu-item {
 .field-error { color: #B42318; font-size: .78rem; margin-top: 5px; line-height: 1.4; }
 .field-error[hidden] { display: none; }
 .form-control.is-invalid { border-color: #B42318; background: #FEF3F2; }
+
+/* Matriks AHP: pilihan dropdown berbahasa sehari-hari */
+.matrix-select { width: 100%; min-width: 150px; max-width: 220px; padding: 6px 2px; font-size: .72rem; text-align: left; cursor: pointer; }
+.cell-cap { font-size: .66rem; font-weight: 700; color: var(--primary); margin-bottom: 3px; letter-spacing: .02em; }

@@ -166,9 +166,9 @@ function updateReciprocalCell(inp) {
 
 // Reset matriks ke 1
 window.resetMatrix = function () {
-    if (!confirm('Reset semua nilai matriks menjadi 1.000?')) return;
+    if (!confirm('Reset semua pilihan menjadi "Sama penting"?')) return;
     document.querySelectorAll('.matrix-input').forEach(inp => {
-        inp.value = '1.000';
+        inp.value = '1';
         inp.dispatchEvent(new Event('change'));
     });
 };
