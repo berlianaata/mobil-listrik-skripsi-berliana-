@@ -33,7 +33,7 @@ if (isAdmin()) {
         'resp_ok'    => (int)$pk['K'],
         'versi'      => null,
     ];
-    try { $v = fetchOne("SELECT MAX(versi) v, MAX(dibuat_pada) t FROM hasil_topsis_pakar"); if (!empty($v['v'])) $adm['versi'] = $v; } catch (Throwable $e) {}
+    try { $v = fetchOne("SELECT MAX(versi) v, MAX(dibuat_pada) t FROM hasil_ahp_pakar"); if (!empty($v['v'])) $adm['versi'] = $v; } catch (Throwable $e) {}
 }
 
 // Cek preferensi
