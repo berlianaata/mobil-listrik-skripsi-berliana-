@@ -558,7 +558,7 @@ function resetMatrix() {
   });
 }
 
-// Isi contoh nilai (konsisten, CR ≈ 0.036)
+// Isi contoh nilai (konsisten, CR ≈ 0,02)
 function isiContoh() {
   // Contoh matriks 5×5 yang konsisten
   const contoh = {
