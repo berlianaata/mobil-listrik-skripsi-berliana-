@@ -7,6 +7,7 @@ require_once __DIR__ . '/../includes/functions.php';
 requireGuest();
 
 $error = '';
+$fe = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
@@ -17,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$email || !$pw) {
         $error = 'Email dan kata sandi harus diisi.';
+        if (!$email) $fe['email']    = 'Alamat email belum diisi.';
+        if (!$pw)    $fe['password'] = 'Kata sandi belum diisi.';
     } elseif (mb_strlen($email) > 100 || strlen($pw) > 200) {
         $error = 'Email atau kata sandi salah.';
     } elseif ($menitTunda > 0) {
@@ -96,15 +99,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= csrf_field() ?>
         <div class="form-group">
           <label for="email">Alamat Email</label>
-          <input class="form-control" type="email" id="email" name="email"
+          <input class="form-control<?= isset($fe['email']) ? ' is-invalid' : '' ?>" type="email" id="email" name="email" maxlength="100" aria-describedby="e_email"
                  placeholder="nama@email.com"
                  value="<?= clean($_POST['email'] ?? '') ?>"
                  required autofocus>
+          <div class="field-error" id="e_email" role="alert" <?= isset($fe['email']) ? '' : 'hidden' ?>><?= clean($fe['email'] ?? '') ?></div>
         </div>
         <div class="form-group">
           <label for="password">Kata Sandi</label>
-          <input class="form-control" type="password" id="password" name="password"
-                 placeholder="Masukkan kata sandi" required>
+          <input class="form-control<?= isset($fe['password']) ? ' is-invalid' : '' ?>" type="password" id="password" name="password" maxlength="200"
+                 placeholder="Masukkan kata sandi" required aria-describedby="e_password">
+          <div class="field-error" id="e_password" role="alert" <?= isset($fe['password']) ? '' : 'hidden' ?>><?= clean($fe['password'] ?? '') ?></div>
         </div>
 
         <div style="margin-top:22px">
@@ -113,6 +118,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           </button>
         </div>
       </form>
+      <script>
+      (function(){
+        var f=document.querySelector('form');
+        f.addEventListener('submit',function(ev){
+          var bad=null;
+          [['email','Alamat email belum diisi.'],['password','Kata sandi belum diisi.']].forEach(function(a){
+            var el=f.elements[a[0]], e=document.getElementById('e_'+a[0]), kosong=el.value.trim()==='';
+            e.textContent=kosong?a[1]:''; e.hidden=!kosong; el.classList.toggle('is-invalid',kosong);
+            if(kosong&&!bad) bad=el;
+          });
+          if(bad){ ev.preventDefault(); bad.focus(); }
+        });
+      })();
+      </script>
 
 <div style="margin-top:20px;text-align:center;font-size:0.72rem;color:var(--text-muted)">
         Sistem Pendukung Keputusan Pemilihan EV<br>

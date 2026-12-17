@@ -14,19 +14,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_verify();
     $tipe = paramTeks($_POST, 'tipe');
     $bodi = paramTeks($_POST, 'bodi');
-    $data = [
-        'tipe'       => in_array($tipe, ['pribadi','kantor'], true) ? $tipe : null,
-        'bodi'         => in_array($bodi, $opts['bodi'], true) ? $bodi : null,
-        'kursi_min'    => max(0, paramInt($_POST, 'kursi_min')) ?: null,
-        'anggaran_max' => min(1000000, max(0, (float)paramTeks($_POST, 'anggaran_max', '0', 30))) ?: null,
-        'jumlah_alt' => min(50, max(5, paramInt($_POST, 'jumlah_alt', 50))),
-    ];
 
-    savePreferensiUser($_SESSION['user_id'], $data);
-    setFlash('success', 'Preferensi berhasil disimpan! Sekarang lanjutkan ke penilaian AHP.');
-    header('Location: ' . APP_URL . '/pages/ahp.php');
-    exit;
+    // Anggaran: kosong = tanpa batas; selain itu harus angka 1–1.000.000 (juta rupiah). Tidak dibetulkan diam-diam.
+    $angMentah = paramTeks($_POST, 'anggaran_max', '', 30);
+    $angaran = null; $errAng = '';
+    if ($angMentah !== '') {
+        $norm = str_replace(',', '.', $angMentah);
+        if (!preg_match('/^\d+(\.\d+)?$/', $norm)) {
+            $errAng = 'Anggaran harus berupa angka (contoh: 500). Kosongkan bila tanpa batas.';
+        } elseif ((float)$norm <= 0) {
+            $errAng = 'Anggaran harus lebih besar dari 0. Kosongkan bila tanpa batas.';
+        } elseif ((float)$norm > 1000000) {
+            $errAng = 'Anggaran terlalu besar (maksimal 1.000.000 juta rupiah).';
+        } else {
+            $angaran = (float)$norm;
+        }
+    }
+
+    if ($errAng !== '') {
+        setFlash('warning', 'Preferensi belum disimpan. Periksa kolom Anggaran Maksimum.');
+        $pref['filter_anggaran_max'] = $angMentah;   // tampilkan kembali isian pengguna
+    } else {
+        $data = [
+            'tipe'       => in_array($tipe, ['pribadi','kantor'], true) ? $tipe : null,
+            'bodi'         => in_array($bodi, $opts['bodi'], true) ? $bodi : null,
+            'kursi_min'    => max(0, paramInt($_POST, 'kursi_min')) ?: null,
+            'anggaran_max' => $angaran,
+            'jumlah_alt' => min(50, max(5, paramInt($_POST, 'jumlah_alt', 50))),
+        ];
+
+        savePreferensiUser($_SESSION['user_id'], $data);
+        setFlash('success', 'Preferensi berhasil disimpan! Sekarang lanjutkan ke penilaian AHP.');
+        header('Location: ' . APP_URL . '/pages/ahp.php');
+        exit;
+    }
 }
+$errAng = $errAng ?? '';
 
 include __DIR__ . '/../includes/header.php';
 include __DIR__ . '/../includes/navbar.php';
@@ -102,8 +125,9 @@ include __DIR__ . '/../includes/navbar.php';
         <!-- Filter Anggaran -->
         <div class="form-group">
           <label for="anggaran_max">Anggaran Maksimum (Rp juta)</label>
-          <input class="form-control" type="number" min="0" step="1" name="anggaran_max" id="anggaran_max"
+          <input class="form-control<?= $errAng ? ' is-invalid' : '' ?>" type="text" inputmode="decimal" autocomplete="off" name="anggaran_max" id="anggaran_max" aria-describedby="e_anggaran"
                  placeholder="Kosongkan bila tanpa batas" value="<?= clean($pref['filter_anggaran_max'] ?? '') ?>">
+          <div class="field-error" id="e_anggaran" role="alert" <?= $errAng ? '' : 'hidden' ?>><?= clean($errAng) ?></div>
           <div class="quick-ang">
             <?php foreach ([300,500,750,1000,1500] as $q): ?>
               <button type="button" onclick="document.getElementById('anggaran_max').value=<?= $q ?>">≤ <?= $q ?></button>

@@ -195,11 +195,11 @@ include __DIR__ . '/../includes/navbar.php';
         <div class="step-num"><?= empty($pref) ? '1' : icon('check') ?></div>
         <div class="step-label">Set Preferensi<br><span style="font-size:0.68rem;font-weight:400">Filter kendaraan</span></div>
       </div>
-      <div class="step-item <?= !$bobotAda ? ($pref ? 'active' : '') : 'done' ?>">
-        <div class="step-num"><?= $bobotAda ? icon('check') : '2' ?></div>
-        <div class="step-label">Penilaian AHP<br><span style="font-size:0.68rem;font-weight:400">Bobot kriteria</span></div>
+      <div class="step-item <?= $bobotTidakKonsisten ? 'active' : (!$bobotAda ? ($pref ? 'active' : '') : 'done') ?>">
+        <div class="step-num"><?= ($bobotAda && !$bobotTidakKonsisten) ? icon('check') : '2' ?></div>
+        <div class="step-label">Penilaian AHP<br><span style="font-size:0.68rem;font-weight:400"><?= $bobotTidakKonsisten ? 'Perlu diperbaiki (CR &gt; 0,1)' : 'Bobot kriteria' ?></span></div>
       </div>
-      <div class="step-item <?= $bobotAda ? 'active' : '' ?>">
+      <div class="step-item <?= ($bobotAda && !$bobotTidakKonsisten) ? 'active' : '' ?>">
         <div class="step-num">3</div>
         <div class="step-label">Hitung TOPSIS<br><span style="font-size:0.68rem;font-weight:400">Proses ranking</span></div>
       </div>
@@ -219,7 +219,7 @@ include __DIR__ . '/../includes/navbar.php';
         <span>2. Penilaian AHP</span>
       </a>
       <a href="<?= APP_URL ?>/pages/topsis.php"
-         class="btn <?= $bobotAda ? 'btn-primary' : 'btn-outline' ?>"
+         class="btn <?= ($bobotAda && !$bobotTidakKonsisten) ? 'btn-primary' : 'btn-outline' ?>"
          style="justify-content:flex-start">
         <span>3. Perhitungan TOPSIS</span>
       </a>
@@ -245,7 +245,8 @@ include __DIR__ . '/../includes/navbar.php';
       <div style="text-align:center;padding:32px;color:var(--text-muted)">
         <div style="font-size:3rem;margin-bottom:10px"></div>
         <p>Belum ada riwayat perhitungan.<br>
-       <a href="<?= APP_URL ?>/pages/ahp.php" style="color:var(--primary);font-weight:600">Mulai perhitungan pertama Anda</a></p>
+        Riwayat tercatat setelah <strong>Perhitungan TOPSIS</strong> dijalankan. Mengisi AHP saja belum dicatat, dan TOPSIS baru terbuka bila AHP konsisten (CR ≤ 0,1).<br>
+       <a href="<?= APP_URL ?>/pages/ahp.php" style="color:var(--primary);font-weight:600"><?= $bobotTidakKonsisten ? 'Perbaiki penilaian AHP Anda' : 'Mulai perhitungan pertama Anda' ?></a></p>
       </div>
     <?php else: ?>
       <div class="table-wrap">

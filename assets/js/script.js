@@ -166,9 +166,9 @@ function updateReciprocalCell(inp) {
 
 // Reset matriks ke 1
 window.resetMatrix = function () {
-    if (!confirm('Reset semua nilai matriks menjadi 1.000?')) return;
+    if (!confirm('Reset semua pilihan menjadi "Sama penting"?')) return;
     document.querySelectorAll('.matrix-input').forEach(inp => {
-        inp.value = '1.000';
+        inp.value = '1';
         inp.dispatchEvent(new Event('change'));
     });
 };
@@ -216,20 +216,28 @@ function initFormValidation() {
     if (formAHP) {
         formAHP.addEventListener('submit', function (e) {
             const inputs = formAHP.querySelectorAll('.matrix-input');
-            let valid = true;
+            let valid = true, pertama = null, kosong = 0, luar = 0;
             inputs.forEach(inp => {
                 // Mendukung desimal berkoma (0,5) dan pecahan (1/3) bila halaman menyediakan pembacanya.
                 const val = (typeof window.bacaNilai === 'function') ? window.bacaNilai(inp.value) : parseFloat(inp.value);
-                if (val === null || isNaN(val) || val <= 0) {
-                    inp.style.borderColor = 'var(--danger)';
+                const tak = (val === null || isNaN(val) || val <= 0);
+                const luarRentang = !tak && (val < 0.111 - 1e-9 || val > 9);
+                if (tak || luarRentang) {
+                    inp.classList.add('invalid');
+                    if (!pertama) pertama = inp;
+                    if (inp.value.trim() === '') kosong++; else luar++;
                     valid = false;
                 } else {
-                    inp.style.borderColor = '';
+                    inp.classList.remove('invalid');
                 }
             });
             if (!valid) {
                 e.preventDefault();
-                showToast('Pastikan semua nilai matriks terisi dengan benar (1/9 hingga 9).', 'danger');
+                const bag = [];
+                if (kosong) bag.push(kosong + ' kotak masih kosong');
+                if (luar)   bag.push(luar + ' kotak tidak valid');
+                showToast('Penilaian belum bisa dihitung: ' + bag.join(', ') + '. Isi dengan angka 1–9 atau pecahan 1/2–1/9 (kotak merah).', 'danger');
+                if (pertama) { pertama.scrollIntoView({behavior: 'smooth', block: 'center'}); pertama.focus(); }
             }
         });
     }

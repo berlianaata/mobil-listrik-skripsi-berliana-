@@ -16,23 +16,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $pw1   = paramMentah($_POST, 'password');
     $pw2   = paramMentah($_POST, 'password2');
 
-    if (!$name || !$email || !$pw1 || !$pw2) {
+    // Semua kolom diperiksa sekaligus agar pengguna melihat seluruh kesalahan di dekat kolomnya
+    $fe = [];
+    if ($name === '' || $email === '' || $pw1 === '' || $pw2 === '') {
         $error = 'Semua field harus diisi.';
-    } elseif (mb_strlen($name) < 2 || mb_strlen($name) > 100 || adaKarakterKontrol($name)) {
-        $error = 'Nama harus 2 sampai 100 karakter dan tidak boleh memuat karakter kontrol.';
-    } elseif (mb_strlen($email) > 100) {
-        $error = 'Email terlalu panjang (maksimal 100 karakter).';
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error = 'Format email tidak valid.';
-    } elseif (strlen($pw1) < 6 || strlen($pw1) > 72) {
-        $error = 'Kata sandi harus 6 sampai 72 karakter.';
-    } elseif ($pw1 !== $pw2) {
-        $error = 'Konfirmasi kata sandi tidak cocok.';
-    } else {
-        $conn  = db();
+        if ($name  === '') $fe['name']      = 'Nama lengkap belum diisi.';
+        if ($email === '') $fe['email']     = 'Alamat email belum diisi.';
+        if ($pw1   === '') $fe['password']  = 'Kata sandi belum diisi.';
+        if ($pw2   === '') $fe['password2'] = 'Ulangi kata sandi di kolom ini.';
+    }
+    if ($name !== '' && (mb_strlen($name) < 2 || mb_strlen($name) > 100 || adaKarakterKontrol($name))) {
+        $fe['name'] = 'Nama harus 2 sampai 100 karakter dan tidak boleh memuat karakter kontrol.';
+    }
+    if ($email !== '') {
+        if (mb_strlen($email) > 100)                      $fe['email'] = 'Email terlalu panjang (maksimal 100 karakter).';
+        elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) $fe['email'] = 'Format email tidak valid. Contoh: nama@email.com';
+    }
+    if ($pw1 !== '' && (strlen($pw1) < 6 || strlen($pw1) > 72)) {
+        $fe['password'] = 'Kata sandi harus 6 sampai 72 karakter.';
+    }
+    if ($pw1 !== '' && $pw2 !== '' && $pw1 !== $pw2) {
+        $fe['password2'] = 'Konfirmasi kata sandi tidak cocok dengan kata sandi di atas.';
+    }
+    if (!$fe) {
         $exist = fetchOne("SELECT id FROM users WHERE email = ?", [$email], 's');
         if ($exist) {
-            $error = 'Email sudah terdaftar. Silakan login.';
+            $fe['email'] = 'Email sudah terdaftar. Silakan login.';
         } else {
             $hashed = hashPassword($pw1);
             executeQuery(
@@ -42,6 +51,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = 'Akun berhasil dibuat! Silakan login.';
         }
     }
+    if ($fe && $error === '') $error = 'Pendaftaran belum berhasil. Periksa kolom yang ditandai merah.';
+}
+$fe = $fe ?? [];
+function galat(array $fe, string $k): string {
+    return isset($fe[$k]) ? '<div class="field-error" id="e_' . $k . '" role="alert">' . clean($fe[$k]) . '</div>' : '<div class="field-error" id="e_' . $k . '" role="alert" hidden></div>';
 }
 ?>
 <!DOCTYPE html>
@@ -100,25 +114,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?= csrf_field() ?>
         <div class="form-group">
           <label for="name">Nama Lengkap</label>
-          <input class="form-control" type="text" id="name" name="name"
+          <input class="form-control<?= isset($fe['name']) ? ' is-invalid' : '' ?>" type="text" id="name" name="name" maxlength="100" aria-describedby="e_name"
                  placeholder="Contoh: Budi Santoso"
                  value="<?= clean($_POST['name'] ?? '') ?>" required autofocus>
+          <?= galat($fe, 'name') ?>
         </div>
         <div class="form-group">
           <label for="email">Alamat Email</label>
-          <input class="form-control" type="email" id="email" name="email"
+          <input class="form-control<?= isset($fe['email']) ? ' is-invalid' : '' ?>" type="email" id="email" name="email" maxlength="100" aria-describedby="e_email"
                  placeholder="nama@email.com"
                  value="<?= clean($_POST['email'] ?? '') ?>" required>
+          <?= galat($fe, 'email') ?>
         </div>
         <div class="form-group">
           <label for="password">Kata Sandi</label>
-          <input class="form-control" type="password" id="password" name="password"
-                 placeholder="Minimal 6 karakter" required minlength="6">
+          <input class="form-control<?= isset($fe['password']) ? ' is-invalid' : '' ?>" type="password" id="password" name="password" maxlength="72" aria-describedby="e_password"
+                 placeholder="Minimal 6 karakter" required>
+          <?= galat($fe, 'password') ?>
         </div>
         <div class="form-group">
           <label for="password2">Konfirmasi Kata Sandi</label>
-          <input class="form-control" type="password" id="password2" name="password2"
+          <input class="form-control<?= isset($fe['password2']) ? ' is-invalid' : '' ?>" type="password" id="password2" name="password2" maxlength="72" aria-describedby="e_password2"
                  placeholder="Ulangi kata sandi" required>
+          <?= galat($fe, 'password2') ?>
         </div>
 
         <div style="margin-top:22px">
@@ -127,6 +145,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           </button>
         </div>
       </form>
+      <script>
+      (function(){
+        var f=document.querySelector('form'); if(!f) return;
+        var A={name:'Nama lengkap',email:'Alamat email',password:'Kata sandi',password2:'Konfirmasi kata sandi'};
+        function pesan(k,v,all){
+          if(v==='') return A[k]+' belum diisi.';
+          if(k==='name'&&(v.trim().length<2||v.length>100)) return 'Nama harus 2 sampai 100 karakter.';
+          if(k==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Format email tidak valid. Contoh: nama@email.com';
+          if(k==='password'&&(v.length<6||v.length>72)) return 'Kata sandi harus 6 sampai 72 karakter.';
+          if(k==='password2'&&v!==all.password) return 'Konfirmasi kata sandi tidak cocok dengan kata sandi di atas.';
+          return '';
+        }
+        function cek(k,tampil){
+          var el=f.elements[k], all={password:f.elements.password.value};
+          var m=pesan(k,el.value,all), e=document.getElementById('e_'+k);
+          if(tampil){ e.textContent=m; e.hidden=!m; el.classList.toggle('is-invalid',!!m); }
+          return m;
+        }
+        Object.keys(A).forEach(function(k){ f.elements[k].addEventListener('blur',function(){ if(f.elements[k].value!=='') cek(k,true); }); });
+        f.addEventListener('submit',function(ev){
+          var pertama=null;
+          Object.keys(A).forEach(function(k){ if(cek(k,true)&&!pertama) pertama=f.elements[k]; });
+          if(pertama){ ev.preventDefault(); pertama.focus(); }
+        });
+      })();
+      </script>
       <?php endif; ?>
 
       <div style="margin-top:24px;text-align:center;font-size:0.75rem;color:var(--text-muted)">

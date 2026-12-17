@@ -304,6 +304,43 @@ function tampilNilaiSkala(float $v): string {
     return number_format($v, 3, '.', '');
 }
 
+/**
+ * Saran revisi penilaian AHP yang tidak konsisten (hanya petunjuk tampilan; TIDAK mengubah
+ * rumus, bobot, maupun CR). Untuk tiap pasangan (i<j), nilai "yang sejalan dengan bobot" adalah
+ * w_i / w_j. Pasangan dengan selisih terbesar antara isian dan nilai itu disarankan diubah ke
+ * nilai skala Saaty terdekat (1–9 atau 1/2–1/9).
+ *
+ * @param array $matriks   [kode_i][kode_j] => nilai isian pengguna
+ * @param array $bobot     [kode] => bobot hasil AHP
+ * @param array $urutKode  daftar kode kriteria berurutan (C1..C5)
+ * @return array daftar saran, paling menyimpang lebih dulu
+ */
+function saranRevisiAHP(array $matriks, array $bobot, array $urutKode, int $maks = 3): array {
+    $skala = [9,8,7,6,5,4,3,2,1,1/2,1/3,1/4,1/5,1/6,1/7,1/8,1/9];
+    $n = count($urutKode);
+    $kand = [];
+    for ($i = 0; $i < $n; $i++) {
+        for ($j = $i + 1; $j < $n; $j++) {
+            $ki = $urutKode[$i]; $kj = $urutKode[$j];
+            $a  = (float)($matriks[$ki][$kj] ?? 0);
+            $wi = (float)($bobot[$ki] ?? 0); $wj = (float)($bobot[$kj] ?? 0);
+            if ($a <= 0 || $wi <= 0 || $wj <= 0) continue;
+            $ideal = $wi / $wj;
+            $selisih = max($a / $ideal, $ideal / $a);          // >= 1; makin besar makin menyimpang
+            $dekat = $skala[0]; $jarak = INF;
+            foreach ($skala as $v) {
+                $d = abs(log($v) - log($ideal));
+                if ($d < $jarak) { $jarak = $d; $dekat = $v; }
+            }
+            if (abs($dekat - $a) < 1e-3) continue;              // isian sudah setara nilai saran
+            $kand[] = ['i' => $i, 'j' => $j, 'ki' => $ki, 'kj' => $kj,
+                       'isian' => $a, 'saran' => $dekat, 'selisih' => $selisih];
+        }
+    }
+    usort($kand, fn($x, $y) => $y['selisih'] <=> $x['selisih']);
+    return array_slice($kand, 0, $maks);
+}
+
 // Mengambil parameter sebagai bilangan bulat; selain bilangan bulat dianggap $bawaan.
 function paramInt(array $sumber, $kunci, $bawaan = 0) {
     $nilai = $sumber[$kunci] ?? null;
@@ -481,7 +518,7 @@ function wajibBobotKonsisten($userId): array {
         exit;
     }
     if (!$st['konsisten']) {
-        setFlash('danger', 'Penilaian Anda tidak konsisten, silakan masukkan ulang.');
+        setFlash('danger', 'Halaman ini belum bisa dibuka karena penilaian AHP Anda belum konsisten (CR = ' . round((float)$st['cr'], 4) . ', batas 0,1). Perbaiki kotak yang ditandai oranye lalu hitung ulang, atau lihat rekomendasi pakar.');
         header('Location: ' . APP_URL . '/pages/ahp.php');
         exit;
     }

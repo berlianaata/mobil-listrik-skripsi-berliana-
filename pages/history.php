@@ -184,11 +184,17 @@ include __DIR__ . '/../includes/navbar.php';
       <div style="font-size:3.5rem;margin-bottom:12px"></div>
       <div style="font-size:1rem;font-weight:600;margin-bottom:8px">Belum Ada Riwayat</div>
       <p style="font-size:0.86rem;max-width:360px;margin:0 auto">
-        Riwayat akan tersimpan otomatis setiap kali Anda menjalankan perhitungan TOPSIS.
+        Riwayat tersimpan otomatis setiap kali Anda menjalankan <strong>perhitungan TOPSIS</strong>.
+        Mengisi AHP saja belum dicatat. TOPSIS baru terbuka bila penilaian AHP Anda konsisten (CR ≤ 0,1).
       </p>
+      <?php $stRiw = statusBobotPengguna($_SESSION['user_id']); ?>
+      <?php if ($stRiw['ada'] && $stRiw['konsisten']): ?>
+      <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-primary mt-3">Hitung TOPSIS Sekarang</a>
+      <?php else: ?>
       <a href="<?= APP_URL ?>/pages/ahp.php" class="btn btn-primary mt-3">
-        Mulai Perhitungan
+        <?= ($stRiw['ada'] && !$stRiw['konsisten']) ? 'Perbaiki Penilaian AHP' : 'Mulai Perhitungan' ?>
       </a>
+      <?php endif; ?>
     </div>
     <?php else: ?>
     <div class="table-wrap">
