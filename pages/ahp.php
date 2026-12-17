@@ -313,8 +313,8 @@ include __DIR__ . '/../includes/navbar.php';
       </div>
 
       <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap">
-        <button type="submit" class="btn btn-primary btn-lg">
-          Hitung Bobot AHP
+        <button type="submit" class="btn btn-primary btn-lg" id="btnHitungAHP">
+          <?= $stBobot['ada'] ? 'Hitung Ulang AHP' : 'Hitung Bobot AHP' ?>
         </button>
         <button type="button" class="btn btn-outline" onclick="resetMatrix()">
           Reset Matriks
@@ -324,13 +324,16 @@ include __DIR__ . '/../includes/navbar.php';
         </button>
         <?php if ($stBobot['ada'] && $stBobot['konsisten']): ?>
           <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-secondary">
-            Lanjut ke TOPSIS 
+            Lanjut ke TOPSIS
           </a>
         <?php endif; ?>
       </div>
-      <?php if ($tidakKonsisten): ?>
-        <p class="text-muted" style="font-size:.8rem;margin-top:10px">Tombol <strong>Lanjut ke TOPSIS</strong> muncul setelah penilaian Anda konsisten (CR ≤ 0,1).</p>
-      <?php endif; ?>
+      <p class="text-muted" style="font-size:.8rem;margin-top:10px">
+        <strong><?= $stBobot['ada'] ? 'Hitung Ulang AHP' : 'Hitung Bobot AHP' ?></strong> menghitung bobot kriteria dan nilai konsistensi (CR) dari pilihan di atas.
+        <?php if ($tidakKonsisten): ?>Tombol <strong>Lanjut ke TOPSIS</strong> muncul setelah penilaian Anda konsisten (CR ≤ 0,1).
+        <?php elseif ($stBobot['ada']): ?>Penilaian Anda sudah konsisten; klik <strong>Lanjut ke TOPSIS</strong> untuk melanjutkan, atau ubah pilihan lalu <strong>Hitung Ulang AHP</strong>.
+        <?php else: ?>Jika hasilnya konsisten (CR ≤ 0,1), tombol <strong>Lanjut ke TOPSIS</strong> akan muncul.<?php endif; ?>
+      </p>
     </form>
   </div>
 </div>
@@ -489,11 +492,18 @@ CR    = CI / RI  =  <?=$hasil['CI']?> / <?=$hasil['RI']?>  =  <?=$hasil['CR']?>
       </div>
       <?php endforeach; ?>
     </div>
+    <?php if ($stBobot['konsisten']): ?>
     <div style="text-align:right">
       <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-primary">
-        Lanjut ke TOPSIS 
+        Lanjut ke TOPSIS
       </a>
     </div>
+    <?php else: ?>
+    <p class="text-muted" style="font-size:.85rem;margin-top:6px">
+      Bobot ini <strong>belum bisa dipakai</strong> karena penilaian belum konsisten (CR &gt; 0,1). Perbaiki kotak yang ditandai oranye pada matriks di atas,
+      lalu klik <strong>Hitung Ulang AHP</strong>.
+    </p>
+    <?php endif; ?>
   </div>
 </div>
 <?php endif; ?>

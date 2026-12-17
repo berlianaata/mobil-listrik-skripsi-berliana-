@@ -120,6 +120,13 @@ include __DIR__ . '/../includes/navbar.php';
   $ev1   = $evMap[$top1['nama']] ?? null;
   $parts = pecahNamaKendaraan($top1['nama']);
 ?>
+<div class="info-box fade-up">
+  <strong>Cara membaca hasil:</strong> setiap mobil mendapat <strong>skor TOPSIS (CC) antara 0 dan 1</strong>.
+  Makin mendekati 1, makin dekat mobil itu dengan kondisi terbaik menurut bobot kriteria
+  <?= $sumber === 'pakar' ? 'para pakar' : 'yang Anda tentukan di Penilaian AHP' ?>
+  (murah, jangkauan jauh, baterai besar, daya besar, dan pengisian cepat). Peringkat 1 adalah skor tertinggi.
+</div>
+
 <div class="card hero-card mb-4" style="background:var(--primary);padding:32px;border-radius:var(--radius)">
   <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
     <div style="flex:1">
@@ -283,7 +290,7 @@ include __DIR__ . '/../includes/navbar.php';
 <div class="card fade-up mb-4">
   <div class="card-header">
     <h3>Ranking Lengkap Semua Alternatif</h3>
-    <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-outline btn-sm">Detail Perhitungan</a>
+    <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-outline btn-sm">Lihat Langkah Perhitungan</a>
   </div>
   <div class="card-body" style="padding:0">
     <div class="table-wrap">
@@ -367,10 +374,11 @@ include __DIR__ . '/../includes/navbar.php';
 
 <!-- AKSI -->
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px" class="fade-up">
-  <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-outline">Detail Perhitungan</a>
+  <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-outline">Lihat Langkah Perhitungan</a>
   <a href="<?= APP_URL ?>/pages/ahp.php" class="btn btn-outline">Ubah Bobot AHP</a>
   <a href="<?= APP_URL ?>/pages/preferensi.php" class="btn btn-outline">Ubah Preferensi</a>
-  <a href="<?= APP_URL ?>/pages/history.php" class="btn btn-outline">Riwayat</a>
+  <a href="<?= APP_URL ?>/pages/history.php" class="btn btn-outline">Lihat Riwayat</a>
+  <a href="<?= APP_URL ?>/pages/dashboard.php" class="btn btn-outline">Kembali ke Dashboard</a>
   <a href="?export=csv" class="btn btn-outline">Ekspor CSV</a>
   <button onclick="window.print()" class="btn btn-secondary">Cetak Laporan</button>
 </div>
