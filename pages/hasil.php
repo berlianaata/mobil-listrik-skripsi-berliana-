@@ -26,13 +26,11 @@ if ($mintaPakar || !$stBobot['ada']) {
                           'cr' => $pakar['cr_maks'], 'ci' => 0, 'lambda_max' => 0];
         }
     } else {
-        setFlash('warning', 'Belum ada bobot AHP. Silakan lakukan penilaian AHP terlebih dahulu.');
-        header('Location: ' . APP_URL . '/pages/ahp.php');
-        exit;
+        tampilkanGerbangAHP($stBobot, 'Hasil Rekomendasi');
     }
 } else {
     // Bobot milik pengguna: hanya boleh dipakai bila konsisten (CR <= 0,1)
-    $bobotDB = wajibBobotKonsisten($userId);
+    $bobotDB = wajibBobotKonsisten($userId, 'Hasil Rekomendasi');
 }
 
 $kriteria  = getKriteria();
@@ -372,15 +370,17 @@ include __DIR__ . '/../includes/navbar.php';
   </div>
 </div>
 
+<?php $halamanStatus = 'hasil'; $statusTombol = false; include __DIR__ . '/../includes/status_alur.php'; ?>
+
 <!-- AKSI -->
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:4px" class="fade-up">
   <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-outline">Lihat Langkah Perhitungan</a>
   <a href="<?= APP_URL ?>/pages/ahp.php" class="btn btn-outline">Ubah Bobot AHP</a>
   <a href="<?= APP_URL ?>/pages/preferensi.php" class="btn btn-outline">Ubah Preferensi</a>
-  <a href="<?= APP_URL ?>/pages/history.php" class="btn btn-outline">Lihat Riwayat</a>
+  <a href="<?= APP_URL ?>/pages/history.php" class="btn btn-primary btn-lg">Lihat Riwayat Perhitungan</a>
   <a href="<?= APP_URL ?>/pages/dashboard.php" class="btn btn-outline">Kembali ke Dashboard</a>
   <a href="?export=csv" class="btn btn-outline">Ekspor CSV</a>
-  <button onclick="window.print()" class="btn btn-secondary">Cetak Laporan</button>
+  <button onclick="window.print()" class="btn btn-outline">Cetak Laporan</button>
 </div>
 
 <?php include __DIR__ . '/../includes/footer.php'; ?>

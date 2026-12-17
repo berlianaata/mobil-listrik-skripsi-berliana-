@@ -510,19 +510,101 @@ function statusBobotPengguna($userId): array {
  * Penjaga halaman TOPSIS pribadi: tanpa bobot atau bobot tidak konsisten,
  * pengguna dikembalikan ke halaman Penilaian AHP. Mengembalikan bobot bila lolos.
  */
-function wajibBobotKonsisten($userId): array {
+function wajibBobotKonsisten($userId, string $halaman = 'halaman ini'): array {
     $st = statusBobotPengguna($userId);
-    if (!$st['ada']) {
-        setFlash('warning', 'Anda belum melakukan penilaian AHP. Silakan isi terlebih dahulu.');
-        header('Location: ' . APP_URL . '/pages/ahp.php');
-        exit;
-    }
-    if (!$st['konsisten']) {
-        setFlash('danger', 'Halaman ini belum bisa dibuka karena penilaian AHP Anda belum konsisten (CR = ' . round((float)$st['cr'], 4) . ', batas 0,1). Perbaiki kotak yang ditandai oranye lalu hitung ulang, atau lihat rekomendasi pakar.');
-        header('Location: ' . APP_URL . '/pages/ahp.php');
-        exit;
+    if (!$st['ada'] || !$st['konsisten']) {
+        tampilkanGerbangAHP($st, $halaman);   // menampilkan penjelasan + tombol, lalu berhenti
     }
     return $st['bobot'];
+}
+
+/**
+ * Status tahapan alur pengguna (preferensi -> AHP -> konsisten -> TOPSIS -> hasil -> riwayat)
+ * beserta satu "langkah berikutnya". Hanya membaca data; tidak mengubah apa pun.
+ */
+function statusAlur($userId, string $halaman = ''): array {
+    $userId = (int)$userId;
+    $pref   = getPreferensiUser($userId);
+    $st     = statusBobotPengguna($userId);
+    $n      = (int)(fetchOne("SELECT COUNT(*) c FROM history_perhitungan WHERE user_id = ?", [$userId], 'i')['c'] ?? 0);
+    $terbaru = false;
+    if ($n > 0 && $st['ada'] && $st['konsisten']) {
+        $t  = fetchOne("SELECT bobot_json, filter_json FROM history_perhitungan WHERE user_id = ? ORDER BY id DESC LIMIT 1", [$userId], 'i');
+        $bj = json_decode((string)($t['bobot_json'] ?? ''), true) ?: [];
+        $cocok = count($bj) > 0;
+        foreach ($st['bobot'] as $b) {
+            if (!isset($bj[$b['kode']]) || abs((float)$bj[$b['kode']] - (float)$b['bobot']) > 1e-6) { $cocok = false; break; }
+        }
+        $filterNow = ['tipe' => $pref['filter_tipe'] ?? null, 'bodi' => $pref['filter_bodi'] ?? null,
+                      'kursi_min' => $pref['filter_kursi_min'] ?? null, 'anggaran_max' => $pref['filter_anggaran_max'] ?? null];
+        $terbaru = $cocok && (json_decode((string)($t['filter_json'] ?? ''), true) == $filterNow);
+    }
+    $crTeks = $st['cr'] !== null ? number_format((float)$st['cr'], 4, '.', '') : '';
+
+    $langkah = [
+        ['judul' => 'Preferensi', 'status' => $pref ? 'selesai' : 'belum',
+         'teks' => $pref ? 'Sudah disimpan' : 'Belum disimpan (tanpa ini, semua mobil dipakai)'],
+        ['judul' => 'AHP dihitung', 'status' => $st['ada'] ? 'selesai' : 'belum',
+         'teks' => $st['ada'] ? 'Sudah dihitung' : 'Belum dihitung. Isi Penilaian AHP dulu'],
+        ['judul' => 'AHP konsisten', 'status' => !$st['ada'] ? 'belum' : ($st['konsisten'] ? 'selesai' : 'perlu'),
+         'teks' => !$st['ada'] ? 'Menunggu AHP dihitung' : ($st['konsisten'] ? "Konsisten (CR = $crTeks)" : "Belum konsisten (CR = $crTeks, batas 0,1). Perbaiki dulu")],
+        ['judul' => 'TOPSIS', 'status' => $terbaru ? 'selesai' : (($n > 0 && $st['konsisten']) ? 'perlu' : 'belum'),
+         'teks' => $terbaru ? 'Sudah dijalankan' : (($n > 0 && $st['konsisten']) ? 'Perlu dihitung ulang (bobot atau preferensi berubah)'
+                  : ($st['ada'] && $st['konsisten'] ? 'Belum dijalankan. Tekan Mulai Perhitungan TOPSIS' : 'Belum bisa. AHP harus konsisten dulu'))],
+        ['judul' => 'Hasil rekomendasi', 'status' => $terbaru ? 'selesai' : 'belum',
+         'teks' => $terbaru ? 'Tersedia' : 'Tersedia setelah TOPSIS selesai'],
+        ['judul' => 'Riwayat', 'status' => $n > 0 ? 'selesai' : 'belum',
+         'teks' => $n > 0 ? "$n perhitungan tersimpan" : 'Belum ada. Tercatat otomatis setelah TOPSIS selesai'],
+    ];
+
+    if (!$pref && !$st['ada'])              $next = ['Simpan Preferensi dan Lanjut ke AHP', '/pages/preferensi.php', 'Mulai dari memilih jenis mobil yang ingin dibandingkan.'];
+    elseif (!$st['ada'])                    $next = ['Isi Penilaian AHP', '/pages/ahp.php', 'Bandingkan tingkat kepentingan kriteria, lalu hitung bobotnya.'];
+    elseif (!$st['konsisten'])              $next = ['Perbaiki Penilaian AHP', '/pages/ahp.php', 'Penilaian belum konsisten, jadi belum bisa lanjut ke TOPSIS.'];
+    elseif (!$terbaru)                      $next = ['Lanjut ke TOPSIS', '/pages/topsis.php', 'Penilaian AHP sudah konsisten. Saatnya menghitung peringkat mobil.'];
+    elseif ($halaman === 'hasil')           $next = ['Lihat Riwayat Perhitungan', '/pages/history.php', 'Hasil ini sudah tercatat di Riwayat.'];
+    elseif ($halaman === 'history')         $next = ['Hitung dengan Bobot Baru', '/pages/ahp.php', 'Ubah penilaian AHP bila ingin membandingkan hasil lain.'];
+    else                                    $next = ['Lihat Hasil Rekomendasi', '/pages/hasil.php', 'TOPSIS sudah selesai; lihat peringkat mobil untuk Anda.'];
+
+    return ['pref' => (bool)$pref, 'ahp_ada' => $st['ada'], 'konsisten' => $st['konsisten'], 'cr' => $st['cr'],
+            'riwayat_n' => $n, 'topsis_terbaru' => $terbaru, 'langkah' => $langkah,
+            'next' => ['label' => $next[0], 'url' => $next[1], 'alasan' => $next[2]]];
+}
+
+/**
+ * Halaman penjelasan (bukan pengalihan diam-diam) saat AHP belum diisi / belum konsisten.
+ * Selalu berhenti setelah menampilkan halaman; tidak ada perhitungan atau penyimpanan.
+ */
+function tampilkanGerbangAHP(array $st, string $halaman): void {
+    global $pageTitle;
+    $pakar  = bobotPakar();
+    include __DIR__ . '/header.php';
+    include __DIR__ . '/navbar.php';
+    $belumAda = !$st['ada'];
+    ?>
+<div class="card fade-up mb-4" style="border-left:4px solid #c2410c">
+  <div class="card-header"><h3><?= $belumAda ? 'Selesaikan Penilaian AHP terlebih dahulu' : 'Penilaian AHP Anda belum konsisten' ?></h3>
+    <?php if (!$belumAda): ?><span class="badge badge-red">CR = <?= formatAngka((float)$st['cr'], 4) ?> (batas 0,1)</span><?php endif; ?></div>
+  <div class="card-body" style="font-size:.92rem;line-height:1.7">
+    <p><strong><?= clean($halaman) ?></strong> memakai bobot kriteria dari Penilaian AHP Anda, sehingga AHP harus dihitung dan konsisten lebih dulu.
+       Urutan yang benar: <strong>Set Preferensi → Penilaian AHP → Perhitungan TOPSIS → Hasil Rekomendasi → Riwayat</strong>.</p>
+    <?php if ($belumAda): ?>
+      <p>Anda belum menghitung AHP. Klik tombol di bawah untuk mengisi perbandingan kriteria, lalu tekan <strong>Hitung Bobot AHP</strong>.</p>
+    <?php else: ?>
+      <p>Konsisten berarti penilaian Anda tidak saling bertentangan. Klik tombol di bawah; halaman AHP akan menandai kotak yang perlu ditinjau,
+         lalu tekan <strong>Hitung Ulang AHP</strong> sampai CR ≤ 0,1. Tidak ada riwayat yang dicatat sebelum itu.</p>
+    <?php endif; ?>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <a class="btn btn-primary btn-lg" href="<?= APP_URL ?>/pages/ahp.php"><?= $belumAda ? 'Isi Penilaian AHP' : 'Perbaiki Penilaian AHP' ?></a>
+      <?php if ($pakar): ?><a class="btn btn-outline" href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar">Lihat Rekomendasi Pakar</a><?php endif; ?>
+      <a class="btn btn-outline" href="<?= APP_URL ?>/pages/dashboard.php">Kembali ke Dashboard</a>
+    </div>
+  </div>
+</div>
+<?php
+    $halamanStatus = 'gerbang'; $statusTombol = false;
+    include __DIR__ . '/status_alur.php';
+    include __DIR__ . '/footer.php';
+    exit;
 }
 
 function saveBobotAHP($userId, $kriteriaId, $bobot, $lambdaMax, $ci, $cr, $konsisten) {
@@ -606,7 +688,7 @@ function saveHistory($userId, $data) {
     $konsiten = isset($data['konsisten']) ? (int)$data['konsisten'] : 0;
     $jml      = isset($data['jumlah_alt']) ? (int)$data['jumlah_alt'] : 0;
     $stmt->bind_param(
-        'issssssidi',
+        'issssssdii',
         $userId,
         $data['nama_sesi'],
         $data['filter_json'],
@@ -619,18 +701,34 @@ function saveHistory($userId, $data) {
     return $stmt->execute();
 }
 
+/**
+ * Nilai CR untuk tampilan riwayat. Riwayat yang dicatat sebelum perbaikan tipe data menyimpan
+ * cr_value = 0; nilai aslinya masih ada di ahp_json, sehingga ditampilkan dari sana (data tidak diubah).
+ */
+function crRiwayat(array $h): float {
+    $cr = (float)($h['cr_value'] ?? 0);
+    if ($cr > 0) return $cr;
+    $a = json_decode((string)($h['ahp_json'] ?? ''), true);
+    if (is_array($a) && isset($a[0]['cr']) && (float)$a[0]['cr'] > 0) return (float)$a[0]['cr'];
+    return $cr;
+}
+
 function getHistoryUser($userId, $limit = 10) {
-    return fetchAll(
+    $rows = fetchAll(
         "SELECT * FROM history_perhitungan WHERE user_id = ? ORDER BY created_at DESC LIMIT ?",
         [$userId, $limit], 'ii'
     );
+    foreach ($rows as &$r) $r['cr_value'] = crRiwayat($r);
+    return $rows;
 }
 
 function getHistoryDetail($histId, $userId) {
-    return fetchOne(
+    $r = fetchOne(
         "SELECT * FROM history_perhitungan WHERE id = ? AND user_id = ?",
         [$histId, $userId], 'ii'
     );
+    if ($r) $r['cr_value'] = crRiwayat($r);
+    return $r;
 }
 
 // -----------------------------------------

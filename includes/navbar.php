@@ -141,8 +141,8 @@ $initials = strtoupper(substr($user['nama'] ?? 'U', 0, 1) . substr(explode(' ', 
     </div>
     <div class="topbar-actions">
       <?php if (isset($topbarActions)) echo $topbarActions; ?>
-      <a href="<?= APP_URL ?>/pages/ahp.php" class="btn btn-primary btn-sm">
-        Mulai Analisis
+      <a href="<?= APP_URL ?>/pages/ahp.php" class="btn btn-outline btn-sm">
+        Penilaian AHP
       </a>
     </div>
   </header>

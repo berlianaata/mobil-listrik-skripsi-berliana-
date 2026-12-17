@@ -171,6 +171,7 @@ include __DIR__ . '/../includes/navbar.php';
 </div>
 
 <?php else: ?>
+<?php $halamanStatus = 'history'; $statusTombol = false; include __DIR__ . '/../includes/status_alur.php'; ?>
 <!-- ======= LIST VIEW ======= -->
 
 <div class="card fade-up">
