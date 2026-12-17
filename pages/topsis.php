@@ -13,7 +13,7 @@ $kriteria  = getKriteria();
 $n         = count($kriteria);
 
 // --- Ambil bobot AHP user (hanya bila konsisten, CR <= 0,1) ---
-$bobotDB = wajibBobotKonsisten($userId);
+$bobotDB = wajibBobotKonsisten($userId, 'Perhitungan TOPSIS');
 
 // Susun array bobot sesuai urutan kriteria
 $bobotArr = [];
@@ -145,6 +145,8 @@ include __DIR__ . '/../includes/header.php';
 include __DIR__ . '/../includes/navbar.php';
 ?>
 
+<?php $halamanStatus = 'topsis'; $statusTombol = false; include __DIR__ . '/../includes/status_alur.php'; ?>
+
 <!-- STEP NAV -->
 <div class="step-nav fade-up mb-4">
   <div class="step-item done"><div class="step-num"><?= icon('check') ?></div><div class="step-label">Preferensi</div></div>
@@ -261,7 +263,7 @@ document.getElementById('formTopsis').addEventListener('submit', function () {
 <div class="card fade-up mb-4">
   <div class="card-header">
     <h3>Detail Perhitungan TOPSIS (7 Langkah)</h3>
-   <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-sm">Lihat Hasil Rekomendasi</a>
+   <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-outline btn-sm">Lihat Hasil Rekomendasi</a>
   </div>
   <div class="card-body">
 
@@ -591,7 +593,7 @@ Alternatif dengan CC terbesar = rekomendasi terbaik</div>
       <div style="margin-top:24px;text-align:right">
         <a href="<?= APP_URL ?>/pages/dashboard.php" class="btn btn-outline">Kembali ke Dashboard</a>
         <a href="<?= APP_URL ?>/pages/history.php" class="btn btn-outline">Lihat Riwayat</a>
-        <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-lg">
+        <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-outline">
           Lihat Hasil Rekomendasi
         </a>
       </div>

@@ -138,6 +138,8 @@ include __DIR__ . '/../includes/navbar.php';
   <div class="step-item"><div class="step-num">4</div><div class="step-label">Hasil</div></div>
 </div>
 
+<?php $halamanStatus = 'ahp'; $statusTombol = false; include __DIR__ . '/../includes/status_alur.php'; ?>
+
 <!-- INFO BOX -->
 <div class="info-box fade-up">
   <strong>Cara mengisi:</strong> pada setiap kotak, <strong>pilih kriteria mana yang menurut Anda lebih penting</strong>,
@@ -204,7 +206,7 @@ include __DIR__ . '/../includes/navbar.php';
     </table></div>
     <p class="text-muted" style="font-size:.78rem;margin-top:8px">Bobot pakar = rata-rata geometrik bobot responden yang konsisten (CR ≤ 0,1), menurut Teknomo (2006).</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-      <a class="btn btn-primary btn-sm" href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar">Lihat Rekomendasi Pakar</a>
+      <a class="btn btn-outline btn-sm" href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar">Lihat Rekomendasi Pakar</a>
       <a class="btn btn-outline btn-sm" href="?isi=pakar#formAHP">Mulai dari Bobot Pakar, lalu Sesuaikan</a>
     </div>
   <?php else: ?>
@@ -313,7 +315,8 @@ include __DIR__ . '/../includes/navbar.php';
       </div>
 
       <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap">
-        <button type="submit" class="btn btn-primary btn-lg" id="btnHitungAHP">
+        <?php $siapLanjut = $hasil ? !empty($hasil['konsisten']) : ($stBobot['ada'] && $stBobot['konsisten']); ?>
+        <button type="submit" class="btn <?= $siapLanjut ? 'btn-outline' : 'btn-primary btn-lg' ?>" id="btnHitungAHP">
           <?= $stBobot['ada'] ? 'Hitung Ulang AHP' : 'Hitung Bobot AHP' ?>
         </button>
         <button type="button" class="btn btn-outline" onclick="resetMatrix()">
@@ -322,11 +325,6 @@ include __DIR__ . '/../includes/navbar.php';
         <button type="button" class="btn btn-outline" onclick="isiContoh()">
           Isi Contoh Nilai
         </button>
-        <?php if ($stBobot['ada'] && $stBobot['konsisten']): ?>
-          <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-secondary">
-            Lanjut ke TOPSIS
-          </a>
-        <?php endif; ?>
       </div>
       <p class="text-muted" style="font-size:.8rem;margin-top:10px">
         <strong><?= $stBobot['ada'] ? 'Hitung Ulang AHP' : 'Hitung Bobot AHP' ?></strong> menghitung bobot kriteria dan nilai konsistensi (CR) dari pilihan di atas.

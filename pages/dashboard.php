@@ -74,14 +74,9 @@ include __DIR__ . '/../includes/navbar.php';
       <?= $bobotAda ? 'Bobot AHP Anda sudah tersimpan.' : ($bobotTidakKonsisten ? 'Penilaian AHP Anda belum konsisten.' : 'Mulai dengan mengatur bobot AHP.') ?>
     </p>
     <div class="dash-hero-btn">
-      <?php if (!$bobotAda): ?>
-        <a href="<?= APP_URL ?>/pages/ahp.php" class="btn btn-primary btn-sm"><?= $bobotTidakKonsisten ? 'Perbaiki Penilaian AHP' : 'Mulai Penilaian AHP' ?></a>
-        <?php if ($pakarAda): ?><a href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar" class="btn btn-outline btn-sm">Lihat Rekomendasi Pakar</a><?php endif; ?>
-        <a href="<?= APP_URL ?>/pages/preferensi.php" class="btn btn-outline btn-sm">Set Preferensi</a>
-      <?php else: ?>
-        <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-primary btn-sm">Hitung TOPSIS</a>
-        <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-outline btn-sm">Lihat Hasil</a>
-      <?php endif; ?>
+      <?php $alur = statusAlur($_SESSION['user_id'], 'dashboard'); ?>
+      <a href="<?= APP_URL . $alur['next']['url'] ?>" class="btn btn-primary" id="btnLangkahBerikut"><?= clean($alur['next']['label']) ?></a>
+      <?php if (!$bobotAda && $pakarAda): ?><a href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar" class="btn btn-outline btn-sm">Lihat Rekomendasi Pakar</a><?php endif; ?>
       <a href="<?= APP_URL ?>/pages/katalog.php" class="btn btn-outline btn-sm">Jelajahi Katalog</a>
     </div>
   </div>
@@ -96,6 +91,8 @@ include __DIR__ . '/../includes/navbar.php';
   </div>
   <?php endif; ?>
 </div>
+
+<?php $halamanStatus = 'dashboard'; $statusTombol = false; include __DIR__ . '/../includes/status_alur.php'; ?>
 
 <?php if ($adm): ?>
 <!-- DASHBOARD ADMIN: informasi sistem -->
@@ -219,7 +216,7 @@ include __DIR__ . '/../includes/navbar.php';
         <span>2. Penilaian AHP</span>
       </a>
       <a href="<?= APP_URL ?>/pages/topsis.php"
-         class="btn <?= ($bobotAda && !$bobotTidakKonsisten) ? 'btn-primary' : 'btn-outline' ?>"
+         class="btn btn-outline"
          style="justify-content:flex-start">
         <span>3. Perhitungan TOPSIS</span>
       </a>
