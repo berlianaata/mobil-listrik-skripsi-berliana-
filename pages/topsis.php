@@ -64,26 +64,44 @@ foreach ($kendaraan as $ev) {
     $idAlt[]      = $ev['id'];
 }
 
-// --- Jalankan TOPSIS ---
+// --- Mode halaman: intro (belum menghitung) | hitung (POST) | hasil (setelah dihitung) ---
+$mode = 'intro';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_verify();
+    $mode = 'hitung';
+} elseif (paramTeks($_GET, 'selesai') === '1' && !empty($_SESSION['topsis_selesai'])) {
+    $mode = 'hasil';
+}
+
+if ($mode !== 'intro') {
+// --- Jalankan TOPSIS (rumus tidak diubah) ---
 $topsis = new TOPSIS($dataMatrix, $bobotArr, $tipeArr, $namaAlt, $namaKrit);
 $hasil  = $topsis->hitung();
 $steps  = $topsis->getDetailSteps();
+}
 
-// --- Simpan ke history ---
-$pref2 = getPreferensiUser($userId);
-saveHistory($userId, [
-    'nama_sesi'  => 'Perhitungan ' . date('d/m/Y H:i'),
-    'filter_json'=> json_encode($filter),
-    'bobot_json' => json_encode(array_combine($namaKrit, $bobotArr)),
-    'ahp_json'   => json_encode($bobotDB),
-    'topsis_json'=> json_encode(array_slice($hasil, 0, 5)), // ringkas
-    'ranking_json'=> json_encode(array_slice($hasil['ranking'], 0, 10)),
-    'cr'         => $bobotDB[0]['cr'] ?? 0,
-    'konsisten'  => $bobotDB[0]['konsisten'] ?? 0,
-    'jumlah_alt' => count($kendaraan),
-]);
-
-$_SESSION['last_hasil'] = $hasil;
+if ($mode === 'hitung') {
+    // --- Simpan ke riwayat (hanya saat pengguna menekan "Mulai Perhitungan TOPSIS") ---
+    $tersimpan = saveHistory($userId, [
+        'nama_sesi'  => 'Perhitungan ' . date('d/m/Y H:i'),
+        'filter_json'=> json_encode($filter),
+        'bobot_json' => json_encode(array_combine($namaKrit, $bobotArr)),
+        'ahp_json'   => json_encode($bobotDB),
+        'topsis_json'=> json_encode(array_slice($hasil, 0, 5)), // ringkas
+        'ranking_json'=> json_encode(array_slice($hasil['ranking'], 0, 10)),
+        'cr'         => $bobotDB[0]['cr'] ?? 0,
+        'konsisten'  => $bobotDB[0]['konsisten'] ?? 0,
+        'jumlah_alt' => count($kendaraan),
+    ]);
+    $_SESSION['topsis_selesai'] = time();
+    $_SESSION['last_hasil'] = $hasil;
+    setFlash('success', 'Perhitungan TOPSIS selesai. ' . ($tersimpan
+        ? 'Hasil sudah tersimpan di Riwayat.'
+        : 'Hasilnya sama dengan perhitungan terakhir Anda, sehingga Riwayat tidak digandakan.')
+        . ' Klik "Lihat Hasil Rekomendasi" untuk melihat peringkat mobil.');
+    header('Location: ' . APP_URL . '/pages/topsis.php?selesai=1');
+    exit;
+}
 
 include __DIR__ . '/../includes/header.php';
 include __DIR__ . '/../includes/navbar.php';
@@ -93,9 +111,87 @@ include __DIR__ . '/../includes/navbar.php';
 <div class="step-nav fade-up mb-4">
   <div class="step-item done"><div class="step-num"><?= icon('check') ?></div><div class="step-label">Preferensi</div></div>
   <div class="step-item done"><div class="step-num"><?= icon('check') ?></div><div class="step-label">AHP</div></div>
+  <?php if ($mode === 'hasil'): ?>
+  <div class="step-item done"><div class="step-num"><?= icon('check') ?></div><div class="step-label">Hitung TOPSIS</div></div>
+  <div class="step-item active"><div class="step-num">4</div><div class="step-label">Hasil</div></div>
+  <?php else: ?>
   <div class="step-item active"><div class="step-num">3</div><div class="step-label">Hitung TOPSIS</div></div>
   <div class="step-item"><div class="step-num">4</div><div class="step-label">Hasil</div></div>
+  <?php endif; ?>
 </div>
+
+<?php if ($mode === 'intro'):
+  $ringkasFilter = [];
+  $ringkasFilter[] = 'Penggunaan: ' . (($filter['tipe'] ?? '') === 'pribadi' ? 'Pribadi' : (($filter['tipe'] ?? '') === 'kantor' ? 'Kantor/Niaga' : 'Semua'));
+  $ringkasFilter[] = 'Jenis bodi: ' . (($filter['bodi'] ?? '') !== '' && $filter['bodi'] !== null ? $filter['bodi'] : 'Semua');
+  $ringkasFilter[] = 'Kursi minimum: ' . (!empty($filter['kursi_min']) ? '≥ ' . (int)$filter['kursi_min'] : 'Tanpa batas');
+  $ringkasFilter[] = 'Anggaran maksimum: ' . (!empty($filter['anggaran_max']) ? 'Rp ' . angkaId($filter['anggaran_max']) . ' juta' : 'Tanpa batas');
+?>
+<!-- TAHAP 3: PERSIAPAN TOPSIS -->
+<div class="info-box fade-up">
+  <strong>Tahap 3 dari 4 — Perhitungan TOPSIS.</strong>
+  TOPSIS meranking mobil listrik berdasarkan seberapa dekat setiap mobil dengan kondisi terbaik, memakai bobot kriteria dari penilaian AHP Anda.
+  Periksa ringkasan di bawah, lalu tekan <strong>Mulai Perhitungan TOPSIS</strong>. Setelah selesai, Anda akan diberi tombol
+  <strong>Lihat Hasil Rekomendasi</strong>, dan hasilnya tercatat di Riwayat.
+</div>
+
+<div class="grid-2 fade-up" style="gap:22px;align-items:start">
+  <div class="card">
+    <div class="card-header"><h3>Bobot kriteria yang dipakai</h3>
+      <span class="badge badge-green">AHP konsisten · CR = <?= formatAngka((float)($bobotDB[0]['cr'] ?? 0), 4) ?></span></div>
+    <div class="card-body">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Kriteria</th><th>Jenis</th><th>Bobot</th></tr></thead>
+        <tbody>
+        <?php foreach ($kriteria as $k): $ix = array_search($k['kode'], $namaKrit); if ($ix === false) continue; ?>
+          <tr><td><strong><?= clean($k['kode']) ?></strong> <?= clean($k['nama']) ?></td>
+              <td><?= $k['tipe'] === 'benefit' ? '↑ Benefit' : '↓ Cost' ?></td>
+              <td><strong><?= formatPersen($bobotArr[$ix]) ?></strong></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table></div>
+      <p class="text-muted" style="font-size:.78rem;margin-top:8px">Ingin mengubah bobot? Kembali ke Penilaian AHP.</p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>Mobil yang akan dihitung</h3>
+      <span class="badge badge-blue"><?= count($kendaraan) ?> alternatif</span></div>
+    <div class="card-body" style="font-size:.9rem;line-height:1.8">
+      <?php foreach ($ringkasFilter as $rf): ?><div><?= clean($rf) ?></div><?php endforeach; ?>
+      <p class="text-muted" style="font-size:.78rem;margin-top:8px">Ingin mengubah pilihan mobil? Kembali ke Set Preferensi.</p>
+    </div>
+  </div>
+</div>
+
+<form method="POST" action="" id="formTopsis" class="card fade-up mt-3" style="margin-top:22px">
+  <?= csrf_field() ?>
+  <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+    <button type="submit" class="btn btn-primary btn-lg" id="btnTopsis">Mulai Perhitungan TOPSIS</button>
+    <a href="<?= APP_URL ?>/pages/ahp.php" class="btn btn-outline">Kembali ke Penilaian AHP</a>
+    <a href="<?= APP_URL ?>/pages/preferensi.php" class="btn btn-outline">Ubah Preferensi</a>
+    <span id="infoTopsis" class="text-muted" style="font-size:.85rem" role="status" aria-live="polite"></span>
+  </div>
+</form>
+<script>
+document.getElementById('formTopsis').addEventListener('submit', function () {
+  var b = document.getElementById('btnTopsis');
+  b.disabled = true; b.textContent = 'Sedang menghitung…';
+  document.getElementById('infoTopsis').textContent = 'Mohon tunggu, jangan tutup halaman ini.';
+});
+</script>
+<?php include __DIR__ . '/../includes/footer.php'; exit; endif; ?>
+
+<?php if ($mode === 'hasil'): ?>
+<!-- PERHITUNGAN SELESAI -->
+<div class="card fade-up mb-4" style="border-left:4px solid var(--success,#1a7f4b)">
+  <div class="card-body" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+    <div style="flex:1;min-width:220px"><strong>Perhitungan TOPSIS selesai.</strong>
+      <div class="text-muted" style="font-size:.85rem">Tahap berikutnya: lihat peringkat mobil listrik untuk Anda.</div></div>
+    <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-lg">Lihat Hasil Rekomendasi</a>
+    <a href="<?= APP_URL ?>/pages/history.php" class="btn btn-outline">Lihat Riwayat</a>
+  </div>
+</div>
+<?php endif; ?>
 
 <!-- INFO SINGKAT -->
 <div class="stats-grid fade-up mb-4" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
@@ -127,7 +223,7 @@ include __DIR__ . '/../includes/navbar.php';
 <div class="card fade-up mb-4">
   <div class="card-header">
     <h3>Detail Perhitungan TOPSIS (7 Langkah)</h3>
-   <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-sm">Lihat Hasil</a>
+   <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-sm">Lihat Hasil Rekomendasi</a>
   </div>
   <div class="card-body">
 
@@ -455,8 +551,10 @@ Alternatif dengan CC terbesar = rekomendasi terbaik</div>
       </div>
 
       <div style="margin-top:24px;text-align:right">
+        <a href="<?= APP_URL ?>/pages/dashboard.php" class="btn btn-outline">Kembali ke Dashboard</a>
+        <a href="<?= APP_URL ?>/pages/history.php" class="btn btn-outline">Lihat Riwayat</a>
         <a href="<?= APP_URL ?>/pages/hasil.php" class="btn btn-primary btn-lg">
-          Lihat Rekomendasi Lengkap 
+          Lihat Hasil Rekomendasi
         </a>
       </div>
     </div>

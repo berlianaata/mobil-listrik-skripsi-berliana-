@@ -75,7 +75,7 @@ include __DIR__ . '/../includes/navbar.php';
       <div class="info-box">
         <strong>Tentang Filter:</strong> Atur preferensi ini untuk memilih subset kendaraan
         yang akan dianalisis. Kosongkan filter untuk menggunakan semua kendaraan di database.
-        Kendaraan yang dipilih akan menjadi alternatif dalam perhitungan TOPSIS.
+        Kendaraan yang dipilih akan menjadi alternatif dalam perhitungan TOPSIS. Setelah menekan <strong>Simpan &amp; Lanjut ke AHP</strong>, Anda dibawa ke halaman Penilaian AHP.
       </div>
 
       <form method="POST" action="">
