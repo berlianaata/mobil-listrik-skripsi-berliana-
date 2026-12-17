@@ -73,26 +73,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $mode = 'hasil';
 }
 
+/**
+ * Pemeriksaan hasil TOPSIS sebelum ditampilkan/disimpan (tidak mengubah perhitungan):
+ * peringkat harus memuat seluruh alternatif, nama terisi, dan skor CC bilangan nyata 0–1.
+ */
+function hasilTopsisValid($hasil, int $jumlahAlt): bool {
+    if (!is_array($hasil) || empty($hasil['ranking']) || !is_array($hasil['ranking'])) return false;
+    if (count($hasil['ranking']) !== $jumlahAlt || empty($hasil['terbaik'])) return false;
+    $semua = [];
+    foreach ($hasil['ranking'] as $r) {
+        if (!isset($r['nama'], $r['CC']) || trim((string)$r['nama']) === '') return false;
+        $cc = (float)$r['CC'];
+        if (!is_finite($cc) || $cc < -1e-9 || $cc > 1 + 1e-9) return false;
+        $semua[] = $cc;
+    }
+    // Semua skor sama berarti alternatif tidak bisa dibedakan (tidak ada peringkat yang berarti)
+    return (max($semua) - min($semua)) > 1e-12;
+}
+
+$gagalTopsis = function (string $alasan) {
+    unset($_SESSION['topsis_selesai']);
+    setFlash('danger', 'Perhitungan TOPSIS gagal, dan tidak ada yang disimpan ke Riwayat. ' . $alasan
+        . ' Silakan coba lagi; bila tetap gagal, periksa Set Preferensi dan Penilaian AHP Anda atau hubungi admin.');
+    header('Location: ' . APP_URL . '/pages/topsis.php');
+    exit;
+};
+
 if ($mode !== 'intro') {
-// --- Jalankan TOPSIS (rumus tidak diubah) ---
-$topsis = new TOPSIS($dataMatrix, $bobotArr, $tipeArr, $namaAlt, $namaKrit);
-$hasil  = $topsis->hitung();
-$steps  = $topsis->getDetailSteps();
+    try {
+        // --- Jalankan TOPSIS (rumus tidak diubah) ---
+        $topsis = new TOPSIS($dataMatrix, $bobotArr, $tipeArr, $namaAlt, $namaKrit);
+        $hasil  = $topsis->hitung();
+        $steps  = $topsis->getDetailSteps();
+        $hasilSah = hasilTopsisValid($hasil, count($kendaraan));
+    } catch (Throwable $e) {
+        error_log('[SPK-EV TOPSIS] ' . get_class($e) . ': ' . $e->getMessage() . ' di ' . $e->getFile() . ':' . $e->getLine());
+        $hasilSah = false;
+    }
+    if (!$hasilSah) $gagalTopsis('Hasil perhitungan tidak valid.');
 }
 
 if ($mode === 'hitung') {
-    // --- Simpan ke riwayat (hanya saat pengguna menekan "Mulai Perhitungan TOPSIS") ---
-    $tersimpan = saveHistory($userId, [
-        'nama_sesi'  => 'Perhitungan ' . date('d/m/Y H:i'),
-        'filter_json'=> json_encode($filter),
-        'bobot_json' => json_encode(array_combine($namaKrit, $bobotArr)),
-        'ahp_json'   => json_encode($bobotDB),
-        'topsis_json'=> json_encode(array_slice($hasil, 0, 5)), // ringkas
-        'ranking_json'=> json_encode(array_slice($hasil['ranking'], 0, 10)),
-        'cr'         => $bobotDB[0]['cr'] ?? 0,
-        'konsisten'  => $bobotDB[0]['konsisten'] ?? 0,
-        'jumlah_alt' => count($kendaraan),
-    ]);
+    // --- Riwayat dicatat HANYA setelah perhitungan selesai dan hasilnya valid ---
+    try {
+        $tersimpan = saveHistory($userId, [
+            'nama_sesi'  => 'Perhitungan ' . date('d/m/Y H:i'),
+            'filter_json'=> json_encode($filter),
+            'bobot_json' => json_encode(array_combine($namaKrit, $bobotArr)),
+            'ahp_json'   => json_encode($bobotDB),
+            'topsis_json'=> json_encode(array_slice($hasil, 0, 5)), // ringkas
+            'ranking_json'=> json_encode(array_slice($hasil['ranking'], 0, 10)),
+            'cr'         => $bobotDB[0]['cr'] ?? 0,
+            'konsisten'  => $bobotDB[0]['konsisten'] ?? 0,
+            'jumlah_alt' => count($kendaraan),
+        ]);
+    } catch (Throwable $e) {
+        error_log('[SPK-EV RIWAYAT] ' . get_class($e) . ': ' . $e->getMessage() . ' di ' . $e->getFile() . ':' . $e->getLine());
+        $gagalTopsis('Riwayat tidak dapat disimpan.');
+    }
     $_SESSION['topsis_selesai'] = time();
     $_SESSION['last_hasil'] = $hasil;
     setFlash('success', 'Perhitungan TOPSIS selesai. ' . ($tersimpan

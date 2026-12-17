@@ -492,11 +492,18 @@ CR    = CI / RI  =  <?=$hasil['CI']?> / <?=$hasil['RI']?>  =  <?=$hasil['CR']?>
       </div>
       <?php endforeach; ?>
     </div>
+    <?php if ($stBobot['konsisten']): ?>
     <div style="text-align:right">
       <a href="<?= APP_URL ?>/pages/topsis.php" class="btn btn-primary">
-        Lanjut ke TOPSIS 
+        Lanjut ke TOPSIS
       </a>
     </div>
+    <?php else: ?>
+    <p class="text-muted" style="font-size:.85rem;margin-top:6px">
+      Bobot ini <strong>belum bisa dipakai</strong> karena penilaian belum konsisten (CR &gt; 0,1). Perbaiki kotak yang ditandai oranye pada matriks di atas,
+      lalu klik <strong>Hitung Ulang AHP</strong>.
+    </p>
+    <?php endif; ?>
   </div>
 </div>
 <?php endif; ?>
