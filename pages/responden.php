@@ -127,11 +127,7 @@ include __DIR__ . '/../includes/navbar.php';
 ?>
 
 <div class="info-box fade-up">
-  <strong>Kelola Responden Pakar.</strong>
-  Isi 10 nilai perbandingan berpasangan (skala Saaty 1–9; pecahan seperti 0,333 berarti kriteria kolom lebih penting) untuk setiap responden.
-  Menurut Teknomo (2006), bobot tiap responden dihitung lebih dulu, lalu bobot responden yang <strong>konsisten (CR ≤ 0,1)</strong>
-  digabung dengan <strong>rata-rata geometrik</strong>: <em>g<sub>c</sub></em> = (<em>w<sub>c</sub></em>(1) × … × <em>w<sub>c</sub></em>(K))<sup>1/K</sup>,
-  kemudian dinormalisasi <em>w<sub>c</sub></em> = <em>g<sub>c</sub></em> / Σ<em>g</em>.
+  <strong>Kelola Responden Pakar.</strong> Isi 10 perbandingan untuk tiap responden. Hanya responden konsisten (CR ≤ 0,1) yang digabung; rumusnya ada di halaman Agregasi Bobot Pakar.
 </div>
 
 <div class="card fade-up mb-4">
@@ -186,7 +182,7 @@ include __DIR__ . '/../includes/navbar.php';
           <input class="form-control" name="jabatan" value="<?= clean($errForm ? ($_POST['jabatan'] ?? '') : ($edit['jabatan'] ?? '')) ?>"></div>
       </div>
       <h4 style="margin:18px 0 4px;font-size:.95rem">Perbandingan berpasangan (<?= count($pasangan) ?> pasangan)</h4>
-      <p class="text-muted" style="font-size:.8rem;margin-bottom:10px">Seluruh <?= count($pasangan) ?> pasangan wajib diisi. Gunakan 1–9 bila kriteria pertama lebih penting, dan 1/9–1 (mis. 0,333) bila kriteria kedua yang lebih penting. Boleh diketik desimal (0,333) atau pecahan (1/3); pecahan dihitung tepat dan disimpan 10 desimal. Isian kosong tidak dianggap 1.</p>
+      <p class="text-muted" style="font-size:.8rem;margin-bottom:10px">Semua <?= count($pasangan) ?> pasangan wajib diisi. Angka 1–9 bila kriteria pertama lebih penting; 1/2–1/9 (atau 0,5) bila kriteria kedua yang lebih penting. Isian kosong tidak dianggap 1.</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
       <?php foreach ($pasangan as $idx => [$i, $j]): ?>
         <div class="resp-pair">
