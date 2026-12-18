@@ -414,8 +414,8 @@ function jumlahAlternatif(array $filter, $limit = 50): int {
 
 /** Pesan untuk jumlah alternatif: null bila cukup (>= 2). */
 function pesanJumlahAlternatif(int $n): ?string {
-    if ($n === 0) return 'Tidak ditemukan mobil listrik yang sesuai dengan preferensi Anda. Silakan ubah atau kurangi filter yang dipilih.';
-    if ($n === 1) return 'Pilihan Anda saat ini hanya menghasilkan 1 mobil listrik. Silakan ubah preferensi agar tersedia minimal 2 mobil listrik untuk dibandingkan.';
+    if ($n === 0) return 'Tidak ada mobil yang sesuai. Silakan ubah pilihan Anda.';
+    if ($n === 1) return 'Hanya ada 1 mobil yang sesuai. Tambahkan pilihan lain agar mobil dapat dibandingkan.';
     return null;
 }
 
@@ -433,7 +433,7 @@ function tampilkanAlternatifKurang(int $n, string $halaman): void {
   <div class="card-header"><h3>Mobil listrik belum cukup untuk dibandingkan</h3><span class="badge badge-red"><?= (int)$n ?> mobil</span></div>
   <div class="card-body" style="font-size:.92rem;line-height:1.7">
     <p><?= clean(pesanJumlahAlternatif($n)) ?></p>
-    <p class="text-muted" style="font-size:.85rem"><?= clean($halaman) ?> membutuhkan minimal 2 mobil listrik. Bobot AHP Anda tidak berubah karena filter.</p>
+    <p class="text-muted" style="font-size:.85rem">Pilihan mobil belum cukup untuk dibandingkan. <?= clean($halaman) ?> butuh minimal 2 mobil. Bobot AHP Anda tidak berubah.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
       <a class="btn btn-primary btn-lg" href="<?= APP_URL ?>/pages/preferensi.php">Ubah Preferensi</a>
       <a class="btn btn-outline" href="<?= APP_URL ?>/pages/dashboard.php">Kembali ke Dashboard</a>
@@ -592,7 +592,7 @@ function statusAlur($userId, string $halaman = ''): array {
 
     $langkah = [
         ['judul' => 'Preferensi', 'status' => $pref ? (($nAlt !== null && $nAlt < 2) ? 'perlu' : 'selesai') : 'belum',
-         'teks' => $pref ? ('Sudah disimpan, ' . $nAlt . ' mobil listrik sesuai' . (($nAlt !== null && $nAlt < 2) ? ' (minimal 2). Ubah preferensi' : ''))
+         'teks' => $pref ? ('Tersimpan, ' . $nAlt . ' mobil sesuai' . (($nAlt !== null && $nAlt < 2) ? ' (minimal 2). Ubah preferensi' : ''))
                         : 'Belum disimpan (tanpa ini, semua mobil dipakai)'],
         ['judul' => 'AHP dihitung', 'status' => $st['ada'] ? 'selesai' : 'belum',
          'teks' => $st['ada'] ? 'Sudah dihitung' : 'Belum dihitung. Isi Penilaian AHP dulu'],

@@ -164,11 +164,11 @@ function updateReciprocalCell(inp) {
     if (hidden)  hidden.value = recip.toFixed(6);
 }
 
-// Reset matriks ke 1
+// Kosongkan semua pilihan (pengguna memilih ulang sendiri)
 window.resetMatrix = function () {
-    if (!confirm('Reset semua pilihan menjadi "Sama penting"?')) return;
+    if (!confirm('Kosongkan semua pilihan?')) return;
     document.querySelectorAll('.matrix-input').forEach(inp => {
-        inp.value = '1';
+        inp.value = '';
         inp.dispatchEvent(new Event('change'));
     });
 };
@@ -188,7 +188,7 @@ window.isiContoh = function () {
             inp.dispatchEvent(new Event('change'));
         }
     });
-    showToast('Contoh nilai berhasil diisi! Klik "Hitung Bobot AHP" untuk memproses.', 'success');
+    showToast('Contoh nilai terisi. Klik tombol hitung untuk memproses.', 'success');
 };
 
 // -----------------------------------------
@@ -234,9 +234,9 @@ function initFormValidation() {
             if (!valid) {
                 e.preventDefault();
                 const bag = [];
-                if (kosong) bag.push(kosong + ' kotak masih kosong');
-                if (luar)   bag.push(luar + ' kotak tidak valid');
-                showToast('Penilaian belum bisa dihitung: ' + bag.join(', ') + '. Isi dengan angka 1–9 atau pecahan 1/2–1/9 (kotak merah).', 'danger');
+                if (kosong) bag.push(kosong + ' perbandingan belum diisi');
+                if (luar)   bag.push(luar + ' pilihan tidak valid');
+                showToast('Masih ada perbandingan yang belum diisi: ' + bag.join(', ') + '. Lengkapi kotak yang ditandai merah.', 'danger');
                 if (pertama) { pertama.scrollIntoView({behavior: 'smooth', block: 'center'}); pertama.focus(); }
             }
         });
