@@ -242,13 +242,11 @@ include __DIR__ . '/../includes/navbar.php';
         <table class="matrix-table">
           <thead>
             <tr>
-              <th style="min-width:140px">Kriteria</th>
+              <th class="kri-head kri-head-row">Kriteria</th>
               <?php foreach ($kriteria as $k): ?>
-                <th title="<?= clean($k['nama']) ?>">
-                  <?= clean($k['kode']) ?><br>
-                  <span style="font-size:0.65rem;font-weight:400;color:var(--text-muted)">
-                    <?= mb_substr(clean($k['nama']), 0, 10) ?>…
-                  </span>
+                <th class="kri-head">
+                  <span class="kri-kode"><?= clean($k['kode']) ?></span>
+                  <span class="kri-nama"><?= clean($k['nama']) ?></span>
                 </th>
               <?php endforeach; ?>
             </tr>
@@ -256,9 +254,9 @@ include __DIR__ . '/../includes/navbar.php';
           <tbody>
             <?php foreach ($kriteria as $i => $ki): ?>
             <tr>
-              <td style="font-size:0.82rem">
-                <strong><?= clean($ki['kode']) ?></strong><br>
-                <span style="color:var(--text-muted);font-size:0.72rem"><?= clean($ki['nama']) ?></span>
+              <td class="kri-head kri-head-row">
+                <span class="kri-kode"><?= clean($ki['kode']) ?></span>
+                <span class="kri-nama"><?= clean($ki['nama']) ?></span>
               </td>
               <?php foreach ($kriteria as $j => $kj): ?>
                 <?php
