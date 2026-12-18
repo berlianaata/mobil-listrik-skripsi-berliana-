@@ -45,7 +45,7 @@ showFlash();
           <tr>
             <td><?= clean($u['nama']) ?></td><td><?= clean($u['email']) ?></td>
             <td><span class="badge <?= $u['role'] === 'admin' ? 'badge-blue' : 'badge-green' ?>"><?= clean($u['role']) ?></span></td>
-            <td><?= (int)$u['jml_hitung'] ?></td><td><?= tglIndonesia($u['created_at']) ?></td>
+            <td><?= (int)$u['jml_hitung'] ?></td><td><?= waktuIndonesia($u['created_at']) ?></td>
             <td style="white-space:nowrap">
               <?php if ((int)$u['id'] !== $meId): ?>
               <form method="POST" style="display:inline"><?= csrf_field() ?>

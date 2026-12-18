@@ -139,13 +139,14 @@ include __DIR__ . '/../includes/navbar.php';
   <div class="card-body">
   <?php if ($responden): ?>
     <div class="table-wrap"><table>
-      <thead><tr><th>#</th><th>Nama</th><th>Jabatan</th><th>CR</th><th>Status</th><th>Aksi</th></tr></thead>
+      <thead><tr><th>#</th><th>Nama</th><th>Jabatan</th><th>Diisi pada</th><th>CR</th><th>Status</th><th>Aksi</th></tr></thead>
       <tbody>
       <?php foreach ($responden as $r): ?>
         <tr>
           <td><?= (int)$r['id'] ?></td>
           <td><strong><?= clean($r['nama']) ?></strong></td>
           <td><?= clean($r['jabatan'] ?? '') ?></td>
+          <td style="font-size:.82rem;white-space:nowrap"><?= waktuIndonesia($r['created_at'] ?? null) ?></td>
           <td><?= formatAngka($r['cr'], 4) ?></td>
           <td><?= $r['konsisten'] ? '<span class="badge badge-green">Konsisten · ikut digabung</span>' : '<span class="badge badge-red">Tidak konsisten · dikecualikan</span>' ?></td>
           <td style="white-space:nowrap">

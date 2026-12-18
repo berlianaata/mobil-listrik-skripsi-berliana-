@@ -315,6 +315,35 @@ function tampilNilaiSkala(float $v): string {
  * @param array $urutKode  daftar kode kriteria berurutan (C1..C5)
  * @return array daftar saran, paling menyimpang lebih dulu
  */
+/** Kata untuk tiap nilai Saaty; sama dengan pilihan pada dropdown AHP. */
+function kataSkalaSaaty(): array {
+    return [9 => 'mutlak lebih penting', 8 => 'hampir mutlak lebih penting', 7 => 'sangat lebih penting',
+            6 => 'jelas lebih penting',  5 => 'lebih penting',             4 => 'cukup lebih penting',
+            3 => 'sedikit lebih penting', 2 => 'agak lebih penting'];
+}
+
+/**
+ * Arti sebuah nilai perbandingan "I dibanding J" dalam bahasa sederhana.
+ * Mengembalikan ['label' => 'Daya Motor cukup lebih penting (1/4)'-gaya pilihan dropdown, 'arti' => kalimat penjelasan].
+ * Nilai di luar skala (mis. 0,3) dikembalikan sebagai "nilai khusus".
+ */
+function jelaskanNilaiSkala(float $v, string $namaI, string $namaJ): array {
+    $kata = kataSkalaSaaty();
+    $teks = tampilNilaiSkala($v);
+    if (abs($v - 1) < 1e-3) {
+        return ['label' => "Sama penting ($teks)", 'arti' => "$namaI dan $namaJ dianggap sama penting."];
+    }
+    $k = $v > 1 ? (int)round($v) : (int)round(1 / $v);
+    if ($k < 2 || $k > 9 || (abs(($v > 1 ? $v : 1 / $v) - $k) > 1e-3)) {
+        return ['label' => "Nilai khusus ($teks)", 'arti' => "Nilai di luar pilihan standar; pilih salah satu pilihan yang tersedia."];
+    }
+    $kurang = str_replace('lebih penting', 'kurang penting', $kata[$k]);
+    if ($v > 1) {
+        return ['label' => "$namaI {$kata[$k]} ($teks)", 'arti' => "$namaI dianggap {$kata[$k]} dibandingkan $namaJ."];
+    }
+    return ['label' => "$namaJ {$kata[$k]} ($teks)", 'arti' => "$namaI dianggap $kurang dibandingkan $namaJ."];
+}
+
 function saranRevisiAHP(array $matriks, array $bobot, array $urutKode, int $maks = 3): array {
     $skala = [9,8,7,6,5,4,3,2,1,1/2,1/3,1/4,1/5,1/6,1/7,1/8,1/9];
     $n = count($urutKode);
@@ -866,6 +895,24 @@ function tglIndonesia($datetime) {
               'Juli','Agustus','September','Oktober','November','Desember'];
     $ts = strtotime($datetime);
     return date('d', $ts) . ' ' . $bulan[(int)date('m', $ts)] . ' ' . date('Y', $ts);
+}
+
+/** Tanggal + jam, selalu dalam WIB (zona waktu aplikasi), mis. "17 Desember 2026, 14.33 WIB". */
+function waktuIndonesia($datetime): string {
+    if ($datetime === null || $datetime === '' || strpos((string)$datetime, '0000-00-00') === 0) return '-';
+    $ts = strtotime((string)$datetime);
+    if ($ts === false) return '-';
+    return tglIndonesia($datetime) . ', ' . date('H.i', $ts) . ' WIB';
+}
+
+/** Nama sesi riwayat; nama lama bergaya "Perhitungan dd/mm/yyyy HH:ii" ditampilkan ulang dari waktu tersimpan (data tidak diubah). */
+function namaSesiTampil(array $h): string {
+    $n = (string)($h['nama_sesi'] ?? '');
+    if ($n === '') return 'Sesi #' . (int)($h['id'] ?? 0);
+    if (preg_match('#^Perhitungan \d{2}/\d{2}/\d{4} \d{2}:\d{2}$#', $n) && !empty($h['created_at'])) {
+        return 'Perhitungan ' . date('d/m/Y H:i', strtotime($h['created_at']));
+    }
+    return $n;
 }
 
 function badgeTipe($tipe) {

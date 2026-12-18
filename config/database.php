@@ -1,4 +1,6 @@
 <?php
+// Zona waktu aplikasi: WIB. Tanpa ini PHP memakai bawaan php.ini (di XAMPP sering Europe/Berlin), sehingga jam bergeser.
+date_default_timezone_set('Asia/Jakarta');
 // ============================================================
 // FILE: config/database.php
 // FUNGSI: Konfigurasi database, alamat aplikasi, penanganan error,
@@ -181,6 +183,7 @@ function getDB() {
         die('Layanan sedang tidak tersedia. Silakan coba beberapa saat lagi.');
     }
     $conn->set_charset('utf8mb4');
+    $conn->query("SET time_zone = '+07:00'");   // NOW()/TIMESTAMP konsisten WIB, apa pun zona waktu server MySQL
     return $conn;
 }
 
