@@ -117,10 +117,8 @@ include __DIR__ . '/../includes/navbar.php';
   $parts = pecahNamaKendaraan($top1['nama']);
 ?>
 <div class="info-box fade-up">
-  <strong>Cara membaca hasil:</strong> setiap mobil mendapat <strong>skor TOPSIS (CC) antara 0 dan 1</strong>.
-  Makin mendekati 1, makin dekat mobil itu dengan kondisi terbaik menurut bobot kriteria
-  <?= $sumber === 'pakar' ? 'para pakar' : 'yang Anda tentukan di Penilaian AHP' ?>
-  (murah, jangkauan jauh, baterai besar, daya besar, dan pengisian cepat). Peringkat 1 adalah skor tertinggi.
+  <strong>Cara membaca:</strong> skor 0–1; makin mendekati 1, makin cocok dengan prioritas
+  <?= $sumber === 'pakar' ? 'para pakar' : 'yang Anda tentukan' ?>. Peringkat 1 = skor tertinggi.
 </div>
 
 <div class="card hero-card mb-4" style="background:var(--primary);padding:32px;border-radius:var(--radius)">

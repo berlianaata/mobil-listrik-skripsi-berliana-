@@ -60,7 +60,7 @@ include __DIR__ . '/../includes/navbar.php';
     <h3>Detail Perhitungan: <?= clean($detail['nama_sesi']) ?></h3>
     <div style="display:flex;gap:8px">
       <?= badgeKonsisten($detail['cr_value']) ?>
-      <span class="badge badge-gray"><?= tglIndonesia($detail['created_at']) ?></span>
+      <span class="badge badge-gray"><?= waktuIndonesia($detail['created_at']) ?></span>
     </div>
   </div>
   <div class="card-body">
@@ -72,7 +72,7 @@ include __DIR__ . '/../includes/navbar.php';
         <div style="display:flex;flex-direction:column;gap:8px;font-size:0.86rem">
           <div style="display:flex;justify-content:space-between">
             <span style="color:var(--text-muted)">Tanggal</span>
-            <strong><?= tglIndonesia($detail['created_at']) ?></strong>
+            <strong><?= waktuIndonesia($detail['created_at']) ?></strong>
           </div>
           <div style="display:flex;justify-content:space-between">
             <span style="color:var(--text-muted)">Jumlah Alternatif</span>
@@ -223,11 +223,11 @@ include __DIR__ . '/../includes/navbar.php';
             <td>
               <a href="?id=<?= $h['id'] ?>"
                  style="font-weight:600;color:var(--secondary);text-decoration:none">
-                <?= clean($h['nama_sesi'] ?? 'Sesi #'.$h['id']) ?>
+                <?= clean(namaSesiTampil($h)) ?>
               </a>
             </td>
             <td style="font-size:0.82rem;color:var(--text-muted)">
-              <?= tglIndonesia($h['created_at']) ?>
+              <?= waktuIndonesia($h['created_at']) ?>
             </td>
             <td>
               <span class="badge badge-blue"><?= $h['jumlah_alt'] ?> EV</span>

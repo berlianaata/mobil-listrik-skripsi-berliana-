@@ -27,7 +27,7 @@ $lihat = paramInt($_GET, 'versi');
 $versiRow = null; $d = null; $judulSumber = 'Perhitungan saat ini (belum disimpan)';
 if ($lihat > 0) {
     $versiRow = fetchOne("SELECT a.*, t.detail_json FROM hasil_ahp_pakar a JOIN hasil_topsis_pakar t ON t.hasil_ahp_id = a.id WHERE a.versi = ?", [$lihat], 'i');
-    if ($versiRow) { $d = json_decode($versiRow['detail_json'], true); $judulSumber = 'Versi ' . $versiRow['versi'] . ' · ' . $versiRow['dibuat_pada']; }
+    if ($versiRow) { $d = json_decode($versiRow['detail_json'], true); $judulSumber = 'Versi ' . $versiRow['versi'] . ' · ' . waktuIndonesia($versiRow['dibuat_pada']); }
 }
 if (!$d && $p['topsis']) $d = pakarDetail($p);
 $riwayat = fetchAll("SELECT a.versi, a.dibuat_pada, a.jumlah_responden, a.bobot_json, a.cr_maks, a.catatan, t.ranking_json
@@ -62,7 +62,7 @@ include __DIR__ . '/../includes/navbar.php';
   </div>
 </div>
 <?php else: ?>
-<div class="alert alert-info">Anda sedang melihat <strong>versi <?= (int)$versiRow['versi'] ?></strong> (<?= clean($versiRow['dibuat_pada']) ?>,
+<div class="alert alert-info">Anda sedang melihat <strong>versi <?= (int)$versiRow['versi'] ?></strong> (<?= clean(waktuIndonesia($versiRow['dibuat_pada'])) ?>,
   <?= (int)$versiRow['jumlah_responden'] ?> responden)<?= $versiRow['catatan'] ? ' · ' . clean($versiRow['catatan']) : '' ?>.
   <a href="<?= APP_URL ?>/pages/pakar.php">Kembali ke perhitungan saat ini</a></div>
 <?php endif; ?>
@@ -155,7 +155,7 @@ foreach ($tahap as [$judul, $rumus, $kunci]): ?>
       <tbody>
       <?php foreach ($riwayat as $r): $bw = json_decode($r['bobot_json'], true); $rk = json_decode($r['ranking_json'], true); ?>
         <tr>
-          <td><strong><?= (int)$r['versi'] ?></strong></td><td><?= clean($r['dibuat_pada']) ?></td><td><?= (int)$r['jumlah_responden'] ?></td>
+          <td><strong><?= (int)$r['versi'] ?></strong></td><td><?= clean(waktuIndonesia($r['dibuat_pada'])) ?></td><td><?= (int)$r['jumlah_responden'] ?></td>
           <td style="font-size:.8rem"><?= implode(' · ', array_map(fn($w) => formatPersen($w), $bw)) ?></td>
           <td><?= clean($rk[0]['nama'] ?? '-') ?></td><td><?= clean($r['catatan'] ?? '') ?></td>
           <td><a class="btn btn-outline btn-sm" href="?versi=<?= (int)$r['versi'] ?>">Lihat</a></td>

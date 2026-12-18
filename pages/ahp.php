@@ -158,15 +158,19 @@ include __DIR__ . '/../includes/navbar.php';
     <p>Penilaian Anda belum konsisten: ada jawaban yang saling bertentangan. Perbaiki beberapa perbandingan yang ditandai, agar bisa lanjut ke TOPSIS.</p>
     <?php if ($saran): ?>
     <p style="margin-top:8px">Ubah kotak <span style="color:#c2410c;font-weight:700">oranye</span> di bawah, lalu klik <strong>Hitung Ulang AHP</strong>. Yang paling perlu ditinjau:</p>
-    <ul style="margin:6px 0 0 20px">
-      <?php foreach ($saran as $sr): $kk = $kriteria[$sr['i']]; $kl = $kriteria[$sr['j']]; ?>
-      <li><strong><?= clean($sr['ki']) ?> × <?= clean($sr['kj']) ?></strong>
-        (<?= clean($kk['nama']) ?> dibanding <?= clean($kl['nama']) ?>): sekarang
-        <strong><?= clean(tampilNilaiSkala($sr['isian'])) ?></strong>, coba
-        <strong><?= clean(tampilNilaiSkala($sr['saran'])) ?></strong>.</li>
-      <?php endforeach; ?>
-    </ul>
-    <p class="text-muted" style="font-size:.78rem;margin-top:6px">Ini hanya saran; Anda boleh memilih nilai lain.</p>
+    <?php foreach ($saran as $sr): $kk = $kriteria[$sr['i']]; $kl = $kriteria[$sr['j']];
+          $now = jelaskanNilaiSkala((float)$sr['isian'], $kk['nama'], $kl['nama']);
+          $sug = jelaskanNilaiSkala((float)$sr['saran'], $kk['nama'], $kl['nama']); ?>
+    <div style="margin:10px 0;padding:10px 12px;background:#fff7ed;border-radius:8px">
+      <strong><?= clean($sr['ki']) ?> × <?= clean($sr['kj']) ?> — <?= clean($kk['nama']) ?> dibandingkan <?= clean($kl['nama']) ?></strong>
+      <ul style="margin:4px 0 0 18px">
+        <li>Nilai saat ini: <?= clean($now['label']) ?></li>
+        <li>Saran: <strong><?= clean($sug['label']) ?></strong></li>
+        <li>Penjelasan: <?= clean($sug['arti']) ?></li>
+      </ul>
+    </div>
+    <?php endforeach; ?>
+    <p class="text-muted" style="font-size:.78rem;margin-top:6px">Saran ini hanya petunjuk dan tidak mengubah jawaban Anda. Pilih sendiri nilainya di kotak oranye, lalu klik Hitung Ulang AHP.</p>
     <?php endif; ?>
     <p style="margin-top:10px"><a href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar" style="font-weight:600">Atau lihat rekomendasi pakar</a></p>
   </div>

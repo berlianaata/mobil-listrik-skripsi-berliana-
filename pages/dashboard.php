@@ -267,7 +267,7 @@ include __DIR__ . '/../includes/navbar.php';
               <td><?= formatAngka($h['cr_value'], 4) ?></td>
               <td><?= badgeKonsisten($h['cr_value']) ?></td>
               <td><?= $h['jumlah_alt'] ?></td>
-              <td><?= tglIndonesia($h['created_at']) ?></td>
+              <td><?= waktuIndonesia($h['created_at']) ?></td>
               <td>
                 <a href="<?= APP_URL ?>/pages/history.php?id=<?= $h['id'] ?>"
                    class="btn btn-outline btn-sm">Detail</a>
