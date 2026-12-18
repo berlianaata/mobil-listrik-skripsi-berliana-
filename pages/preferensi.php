@@ -6,7 +6,7 @@
 require_once __DIR__ . '/../includes/functions.php';
 requireLogin();
 
-$pageTitle = 'Set Preferensi Kendaraan';
+$pageTitle = 'Preferensi';
 $opts      = getFilterOptions();
 $pref      = getPreferensiUser($_SESSION['user_id']);
 
@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         savePreferensiUser($_SESSION['user_id'], $data);
         $nAlt = jumlahAlternatif(['tipe' => $data['tipe'], 'bodi' => $data['bodi'], 'kursi_min' => $data['kursi_min'], 'anggaran_max' => $data['anggaran_max']], $data['jumlah_alt']);
         if ($nAlt >= 2) {
-            setFlash('success', "Preferensi disimpan. $nAlt mobil listrik tersedia sesuai preferensi Anda. Lanjutkan ke penilaian AHP.");
+            setFlash('success', "Preferensi disimpan. $nAlt mobil sesuai.");
             header('Location: ' . APP_URL . '/pages/ahp.php');
             exit;
         }
@@ -95,19 +95,14 @@ include __DIR__ . '/../includes/navbar.php';
       <h3>Pilih Kebutuhan Anda</h3>
     </div>
     <div class="card-body">
-      <div class="info-box">
-        <strong>Tentang Filter:</strong> Atur preferensi ini untuk memilih subset kendaraan
-        yang akan dianalisis. Kosongkan filter untuk menggunakan semua kendaraan di database.
-        Kendaraan yang dipilih akan menjadi alternatif dalam perhitungan TOPSIS. Setelah menekan <strong>Simpan &amp; Lanjut ke AHP</strong>, Anda dibawa ke halaman Penilaian AHP.
-      </div>
-
+      <p class="text-muted" style="font-size:.88rem;margin:0 0 16px">Pilih kebutuhan Anda. Kosongkan bagian yang tidak diperlukan.</p>
       <form method="POST" action="">
         <?= csrf_field() ?>
         <!-- Kebutuhan Pengguna -->
         <div class="form-group">
-          <label for="tipe">Kebutuhan Pengguna</label>
+          <label for="tipe">Jenis Penggunaan</label>
           <select class="form-control" name="tipe" id="tipe">
-            <option value="">— Semua (Pribadi &amp; Kantor/Niaga) —</option>
+            <option value="">Semua</option>
             <?php foreach ($opts['tipe'] as $t): ?>
               <option value="<?= clean($t['value']) ?>"
                 <?= ($pref['filter_tipe'] ?? '') === $t['value'] ? 'selected' : '' ?>>
@@ -115,39 +110,33 @@ include __DIR__ . '/../includes/navbar.php';
               </option>
             <?php endforeach; ?>
           </select>
-          <small class="text-muted text-xs mt-1">
-            Pribadi: mobil penumpang untuk keperluan pribadi. Kantor/Niaga: kendaraan niaga atau operasional.
-            Pilihan ini hanya menyaring alternatif, bukan kriteria penilaian.
-          </small>
         </div>
 
         <!-- Filter Jenis Mobil -->
         <div class="form-group">
-          <label for="bodi">Jenis Mobil</label>
+          <label for="bodi">Tipe Bodi</label>
           <select class="form-control" name="bodi" id="bodi">
-            <option value="">— Semua jenis —</option>
+            <option value="">Semua</option>
             <?php foreach ($opts['bodi'] as $b): ?>
               <option value="<?= clean($b) ?>" <?= ($pref['filter_bodi'] ?? '') === $b ? 'selected' : '' ?>><?= clean($b) ?></option>
             <?php endforeach; ?>
           </select>
-          <small class="text-muted text-xs mt-1">Jenis bodi menurut Oto.com. Filter alternatif, bukan kriteria penilaian.</small>
         </div>
 
         <!-- Filter Jumlah Kursi -->
         <div class="form-group">
           <label for="kursi_min">Jumlah Kursi Minimum</label>
           <select class="form-control" name="kursi_min" id="kursi_min">
-            <option value="">— Tanpa batas —</option>
+            <option value="">Tanpa batas</option>
             <?php foreach ([2,4,5,6,7,8,9] as $k): ?>
               <option value="<?= $k ?>" <?= (int)($pref['filter_kursi_min'] ?? 0) === $k ? 'selected' : '' ?>>≥ <?= $k ?> kursi</option>
             <?php endforeach; ?>
           </select>
-          <small class="text-muted text-xs mt-1">Filter alternatif, bukan kriteria penilaian.</small>
         </div>
 
         <!-- Filter Anggaran -->
         <div class="form-group">
-          <label for="anggaran_max">Anggaran Maksimum (Rp juta)</label>
+          <label for="anggaran_max">Anggaran Maksimum <span class="text-muted" style="font-weight:400">(Rp juta)</span></label>
           <input class="form-control<?= $errAng ? ' is-invalid' : '' ?>" type="text" inputmode="decimal" autocomplete="off" name="anggaran_max" id="anggaran_max" aria-describedby="e_anggaran"
                  placeholder="Kosongkan bila tanpa batas" value="<?= clean($pref['filter_anggaran_max'] ?? '') ?>">
           <div class="field-error" id="e_anggaran" role="alert" <?= $errAng ? '' : 'hidden' ?>><?= clean($errAng) ?></div>
@@ -157,32 +146,33 @@ include __DIR__ . '/../includes/navbar.php';
             <?php endforeach; ?>
             <button type="button" onclick="document.getElementById('anggaran_max').value=''">Tanpa batas</button>
           </div>
-          <small class="text-muted text-xs mt-1">Hanya mobil dengan harga ≤ anggaran yang dianalisis.</small>
+          <small class="text-muted text-xs mt-1">Kosongkan bila tanpa batas.</small>
         </div>
 
-        <!-- Jumlah Alternatif -->
+        <details class="form-group"<?= (int)($pref['jumlah_alt'] ?? 50) !== 50 ? ' open' : '' ?>>
+          <summary style="cursor:pointer;font-size:.88rem;color:var(--text-muted)">Pengaturan lanjutan</summary>
         <div class="form-group">
-          <label for="jumlah_alt">Jumlah Alternatif Maksimal</label>
+          <label for="jumlah_alt">Batas jumlah mobil yang dibandingkan</label>
           <select class="form-control" name="jumlah_alt" id="jumlah_alt">
             <?php foreach ([10,15,20,25,30,40,50] as $j): ?>
               <option value="<?= $j ?>"
                 <?= (int)($pref['jumlah_alt'] ?? 50) === $j ? 'selected' : '' ?>>
-                <?= $j === 50 ? 'Semua kendaraan yang lolos filter (maks. 50)' : $j . ' kendaraan termurah' ?>
+                <?= $j === 50 ? 'Semua yang sesuai' : $j . ' kendaraan termurah' ?>
               </option>
             <?php endforeach; ?>
           </select>
-          <small class="text-muted text-xs mt-1">
-            Pilih "Semua kendaraan yang lolos filter" agar seluruh kendaraan yang lolos filter dianalisis. Nilai yang lebih kecil hanya menganalisis kendaraan termurah, sehingga peringkat dapat berbeda.
-          </small>
         </div>
 
+        </details>
+
+        <div style="font-weight:600;font-size:.88rem;margin-bottom:6px">Mobil yang Sesuai</div>
         <div id="infoJumlah" class="info-box" role="status" aria-live="polite" style="margin-bottom:14px">
           <?php $nSekarang = jumlahAlternatif(filterDariPref($pref), $pref['jumlah_alt'] ?? 50); $psn = pesanJumlahAlternatif($nSekarang); ?>
-          <?= $psn ? clean($psn) : '<strong>' . $nSekarang . '</strong> mobil listrik tersedia sesuai preferensi Anda.' ?>
+          <?= $psn ? clean($psn) : '<strong>' . $nSekarang . '</strong> mobil listrik sesuai.' ?>
         </div>
         <div class="form-aksi">
           <button type="submit" class="btn btn-primary">
-            Simpan &amp; Lanjut ke AHP
+            Simpan dan Lanjut ke AHP
           </button>
           <a href="<?= APP_URL ?>/pages/katalog.php"
              class="btn btn-outline">Lihat Katalog</a>
@@ -194,29 +184,11 @@ include __DIR__ . '/../includes/navbar.php';
   <!-- PREVIEW DATA -->
   <div>
     <div class="card mb-3">
-      <div class="card-header"><h3>Informasi Kriteria Analisis</h3></div>
+      <div class="card-header"><h3>Lima Kriteria Penilaian</h3></div>
       <div class="card-body">
-        <p class="text-sm text-muted mb-3">
-          Berikut adalah <strong><?= count(getKriteria()) ?> kriteria</strong> yang digunakan dalam analisis AHP-TOPSIS:
-        </p>
-        <?php $kriteria = getKriteria(); ?>
-        <?php foreach ($kriteria as $k): ?>
-        <div style="padding:12px 0;border-bottom:1px solid var(--border)">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-            <div>
-              <span style="background:var(--primary-light);color:var(--primary);font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:20px">
-                <?= clean($k['kode']) ?>
-              </span>
-              <strong style="margin-left:8px;font-size:0.88rem"><?= clean($k['nama']) ?></strong>
-            </div>
-            <?= badgeTipe($k['tipe']) ?>
-          </div>
-          <p style="font-size:0.78rem;color:var(--text-muted);margin-top:5px;line-height:1.5">
-            <?= clean($k['satuan'] !== null ? 'Satuan pengukuran: ' . $k['satuan'] : '') ?>
-          </p>
-          <div style="font-size:0.75rem;color:var(--primary);margin-top:3px">
-            Satuan: <?= clean($k['satuan'] ?? '-') ?>
-          </div>
+        <?php foreach (getKriteria() as $k): ?>
+        <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:.88rem">
+          <span><strong><?= clean($k['kode']) ?></strong> <?= clean($k['nama']) ?></span><?= badgeTipe($k['tipe']) ?>
         </div>
         <?php endforeach; ?>
       </div>
@@ -229,13 +201,13 @@ include __DIR__ . '/../includes/navbar.php';
     ?>
     <div class="card">
       <div class="card-header">
-        <h3>Preview (Preferensi Tersimpan)</h3>
+        <h3>Mobil Tersimpan</h3>
         <span class="badge badge-green"><?= count($prevData) ?> EV</span>
       </div>
       <div class="card-body" style="padding:0">
         <?php if (empty($prevData)): ?>
           <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:0.86rem">
-            Simpan preferensi untuk melihat preview.
+            Belum ada mobil yang sesuai. Ubah pilihan Anda lalu simpan.
           </div>
         <?php else: ?>
           <div class="table-wrap" style="max-height:320px;overflow-y:auto">
@@ -273,8 +245,8 @@ include __DIR__ . '/../includes/navbar.php';
     var q = new URLSearchParams({hitung: '1'});
     ['tipe','bodi','kursi_min','anggaran_max','jumlah_alt'].forEach(function (k) { q.set(k, f.elements[k].value); });
     fetch('?' + q.toString(), {credentials: 'same-origin'}).then(function (r) { return r.json(); }).then(function (d) {
-      if (!d.valid) { box.textContent = 'Anggaran belum berupa angka yang valid, jadi jumlah mobil belum dapat dihitung.'; return; }
-      box.textContent = d.pesan ? d.pesan : d.n + ' mobil listrik tersedia sesuai preferensi Anda.';
+      if (!d.valid) { box.textContent = 'Masukkan anggaran dalam angka yang valid.'; return; }
+      box.textContent = d.pesan ? d.pesan : d.n + ' mobil listrik sesuai.';
     }).catch(function () {});
   }
   f.addEventListener('change', hitung);

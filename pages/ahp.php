@@ -37,21 +37,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ahp = new AHP(array_column($kriteria, 'kode'));
 
     // Bangun matriks dari POST (nilai dipakai apa adanya; tidak dipaksa/dibulatkan secara diam-diam)
-    $matInput = []; $errAhp = []; $nilaiOk = [];
+    $matInput = []; $errAhp = []; $nilaiOk = []; $belum = [];
     $isian = paramDaftar($_POST, 'm');
     for ($i = 0; $i < $n; $i++) {
         $baris = paramDaftar($isian, $i);
         for ($j = $i + 1; $j < $n; $j++) {
             $mentah = paramTeks($baris, $j, '', 50);
             $label  = $kriteria[$i]['kode'] . ' dibanding ' . $kriteria[$j]['kode'];
-            if ($mentah === '') { $errAhp[] = "$label belum diisi"; continue; }
+            if ($mentah === '') { $belum[] = $kriteria[$i]['kode'] . ' vs ' . $kriteria[$j]['kode']; continue; }
             $v = parseNilaiSkala($mentah);   // desimal (0,5) atau pecahan (1/3)
             if ($v === null || $v < 0.111 - 1e-12 || $v > 9) { $errAhp[] = "$label ($mentah) harus 1–9 atau pecahan 1/2–1/9 (mis. 3, 0,5, atau 1/3)"; continue; }
             $nilaiOk[$i][$j] = $v;
         }
     }
+    if ($belum) array_unshift($errAhp, 'Masih ada perbandingan yang belum diisi (' . implode(', ', $belum) . ')');
     if ($errAhp) {
-        setFlash('warning', 'Penilaian belum disimpan. Periksa: ' . implode('; ', $errAhp) . '.');
+        setFlash('warning', 'Penilaian belum disimpan. ' . implode('. ', $errAhp) . '.');
         foreach ($nilaiOk as $i => $baris) foreach ($baris as $j => $v) {
             $matriksSimpan[$kriteria[$i]['kode']][$kriteria[$j]['kode']] = $v;
             $matriksSimpan[$kriteria[$j]['kode']][$kriteria[$i]['kode']] = 1 / $v;
@@ -92,9 +93,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if ($hasil['konsisten']) {
-        setFlash('success', 'Perhitungan AHP berhasil! CR = ' . round($cr, 4) . ' (Konsisten). Lanjutkan ke TOPSIS.');
+        setFlash('success', 'Penilaian Anda sudah konsisten (CR = ' . round($cr, 4) . '). Anda dapat melanjutkan ke TOPSIS.');
     } else {
-        setFlash('warning', 'Penilaian TIDAK KONSISTEN (CR = ' . round($cr, 4) . ' > 0,1). Silakan perbaiki nilai perbandingan berpasangan sebelum melanjutkan.');
+        setFlash('warning', 'Penilaian Anda belum konsisten (CR = ' . round($cr, 4) . '). Silakan perbaiki beberapa perbandingan yang ditandai.');
     }
     }
 }
@@ -142,21 +143,10 @@ include __DIR__ . '/../includes/navbar.php';
 
 <!-- INFO BOX -->
 <div class="info-box fade-up">
-  <strong>Cara mengisi:</strong> pada setiap kotak, <strong>pilih kriteria mana yang menurut Anda lebih penting</strong>,
-  lalu seberapa besar bedanya. Kotak hanya meminta Anda membandingkan <strong>dua kriteria sekaligus</strong>
-  (tulisan kecil di atas pilihan, misalnya <em>C1 vs C2</em>).
-  <ul style="margin:8px 0 0 18px;line-height:1.7">
-    <li>Pilihan <strong>teratas</strong> berarti kriteria di <strong>baris</strong> (kiri) jauh lebih penting.</li>
-    <li><strong>Sama penting</strong> ada di tengah.</li>
-    <li>Pilihan <strong>terbawah</strong> berarti kriteria di <strong>kolom</strong> (atas) jauh lebih penting.</li>
-  </ul>
-  <div style="margin-top:8px">
-    Contoh kotak <strong><?= clean($kriteria[0]['kode']) ?> vs <?= clean($kriteria[1]['kode']) ?></strong>
-    (<?= clean($kriteria[0]['nama']) ?> dibanding <?= clean($kriteria[1]['nama']) ?>): bila Harga sedikit lebih penting dari Jangkauan,
-    pilih <em><?= clean($kriteria[0]['kode']) ?> sedikit lebih penting</em> (tercatat sebagai nilai 3); bila Jangkauan yang sedikit lebih penting, pilih
-    <em><?= clean($kriteria[1]['kode']) ?> sedikit lebih penting</em> (tercatat 1/3). Kotak di bawah diagonal terisi otomatis (kebalikannya).
-    Pastikan CR ≤ 0,1 agar hasil konsisten.
-  </div>
+  <strong>Mana yang lebih penting bagi Anda?</strong> Pilih jawaban di setiap kotak (10 perbandingan, dua kriteria sekaligus).
+  Contoh <strong><?= clean($kriteria[0]['kode']) ?> vs <?= clean($kriteria[1]['kode']) ?></strong> (<?= clean($kriteria[0]['nama']) ?> dengan <?= clean($kriteria[1]['nama']) ?>):
+  pilih <em><?= clean($kriteria[0]['kode']) ?> lebih penting</em> bila <?= clean($kriteria[0]['nama']) ?> menurut Anda lebih utama, atau <em>Sama penting</em> bila setara.
+  Bagian bawah tabel terisi otomatis.
 </div>
 
 <?php if ($tidakKonsisten): ?>
@@ -165,14 +155,9 @@ include __DIR__ . '/../includes/navbar.php';
   <div class="card-header"><h3>Penilaian terakhir Anda belum konsisten</h3>
     <span class="badge badge-red">CR = <?= formatAngka($stBobot['cr'], 4) ?> (batas 0,1)</span></div>
   <div class="card-body" style="font-size:.9rem;line-height:1.7">
-    <p>
-      Konsisten berarti penilaian Anda tidak saling bertentangan (misalnya A lebih penting dari B, B lebih penting dari C,
-      tetapi C dinilai lebih penting dari A). Selama CR masih di atas 0,1, tombol <strong>Lanjut ke TOPSIS</strong> belum terbuka
-      dan riwayat belum tersimpan, karena riwayat dicatat setelah TOPSIS dijalankan.
-    </p>
+    <p>Penilaian Anda belum konsisten: ada jawaban yang saling bertentangan. Perbaiki beberapa perbandingan yang ditandai, agar bisa lanjut ke TOPSIS.</p>
     <?php if ($saran): ?>
-    <p style="margin-top:8px"><strong>Cara memperbaiki:</strong> ubah kotak yang ditandai <span style="color:#c2410c;font-weight:700">oranye</span>
-      pada matriks di bawah, lalu klik <strong>Hitung Bobot AHP</strong> lagi. Pasangan yang paling tidak sejalan dengan penilaian Anda yang lain:</p>
+    <p style="margin-top:8px">Ubah kotak <span style="color:#c2410c;font-weight:700">oranye</span> di bawah, lalu klik <strong>Hitung Ulang AHP</strong>. Yang paling perlu ditinjau:</p>
     <ul style="margin:6px 0 0 20px">
       <?php foreach ($saran as $sr): $kk = $kriteria[$sr['i']]; $kl = $kriteria[$sr['j']]; ?>
       <li><strong><?= clean($sr['ki']) ?> × <?= clean($sr['kj']) ?></strong>
@@ -181,10 +166,9 @@ include __DIR__ . '/../includes/navbar.php';
         <strong><?= clean(tampilNilaiSkala($sr['saran'])) ?></strong>.</li>
       <?php endforeach; ?>
     </ul>
-    <p class="text-muted" style="font-size:.78rem;margin-top:6px">Ini hanya saran. Anda boleh memakai nilai lain sesuai pendapat Anda, asalkan hasil akhirnya konsisten.</p>
+    <p class="text-muted" style="font-size:.78rem;margin-top:6px">Ini hanya saran; Anda boleh memilih nilai lain.</p>
     <?php endif; ?>
-    <p style="margin-top:10px">Bila ingin langsung melihat rekomendasi, Anda dapat memakai bobot pakar:
-      <a href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar" style="font-weight:600">Lihat Rekomendasi Pakar</a>.</p>
+    <p style="margin-top:10px"><a href="<?= APP_URL ?>/pages/hasil.php?sumber=pakar" style="font-weight:600">Atau lihat rekomendasi pakar</a></p>
   </div>
 </div>
 <?php endif; ?>
@@ -246,6 +230,10 @@ include __DIR__ . '/../includes/navbar.php';
   <div class="card-body">
     <form method="POST" action="" id="formAHP">
       <?= csrf_field() ?>
+      <div class="ahp-progress" role="status" aria-live="polite">
+        <div id="ahpProgTeks" style="font-size:.88rem;font-weight:600;margin-bottom:6px">Terisi 0 dari 10 perbandingan</div>
+        <div class="progress-bar"><div class="progress-fill" id="ahpProgBar" style="width:0%"></div></div>
+      </div>
       <div class="table-wrap">
         <table class="matrix-table">
           <thead>
@@ -278,17 +266,20 @@ include __DIR__ . '/../includes/navbar.php';
                     <input type="hidden" name="m[<?=$i?>][<?=$j?>]" value="1">
                   <?php elseif ($j > $i): ?>
                     <?php
-                      $nilaiAwal = ($savedVal !== null && $savedVal > 0) ? (float)$savedVal : 1.0;
+                      $kosongAwal = !($savedVal !== null && $savedVal > 0);   // belum pernah dinilai: kosong, bukan "1" diam-diam
+                      $nilaiAwal = $kosongAwal ? 1.0 : (float)$savedVal;
                       $opsi = pilihanSkala($ki['kode'], $kj['kode'], $kataSkala);
                       $ada = false;
                       foreach ($opsi as $op) if (abs($op[1] - $nilaiAwal) < 1e-3) { $ada = true; break; }
+                      if ($kosongAwal) $ada = true;
                     ?>
                     <div class="cell-cap"><?= clean($ki['kode']) ?> vs <?= clean($kj['kode']) ?></div>
                     <select class="matrix-input matrix-select<?= isset($saranSel[$i.'_'.$j]) ? ' saran' : '' ?>"
                             name="m[<?=$i?>][<?=$j?>]" id="m_<?=$i?>_<?=$j?>"
                             aria-describedby="n_<?=$i?>_<?=$j?>"
                             aria-label="Perbandingan <?= clean($ki['nama']) ?> dengan <?= clean($kj['nama']) ?>">
-                      <?php foreach ($opsi as $op): $sel = $ada && abs($op[1] - $nilaiAwal) < 1e-3; ?>
+                      <option value=""<?= $kosongAwal ? ' selected' : '' ?> disabled>Pilih…</option>
+                      <?php foreach ($opsi as $op): $sel = !$kosongAwal && $ada && abs($op[1] - $nilaiAwal) < 1e-3; ?>
                         <option value="<?= clean($op[0]) ?>"<?= $sel ? ' selected' : '' ?>><?= clean($op[2]) ?></option>
                       <?php endforeach; ?>
                       <?php if (!$ada): /* nilai tersimpan di luar skala bulat (mis. hasil rata-rata pakar) tetap dipertahankan */ ?>
@@ -326,12 +317,7 @@ include __DIR__ . '/../includes/navbar.php';
           Isi Contoh Nilai
         </button>
       </div>
-      <p class="text-muted" style="font-size:.8rem;margin-top:10px">
-        <strong><?= $stBobot['ada'] ? 'Hitung Ulang AHP' : 'Hitung Bobot AHP' ?></strong> menghitung bobot kriteria dan nilai konsistensi (CR) dari pilihan di atas.
-        <?php if ($tidakKonsisten): ?>Tombol <strong>Lanjut ke TOPSIS</strong> muncul setelah penilaian Anda konsisten (CR ≤ 0,1).
-        <?php elseif ($stBobot['ada']): ?>Penilaian Anda sudah konsisten; klik <strong>Lanjut ke TOPSIS</strong> untuk melanjutkan, atau ubah pilihan lalu <strong>Hitung Ulang AHP</strong>.
-        <?php else: ?>Jika hasilnya konsisten (CR ≤ 0,1), tombol <strong>Lanjut ke TOPSIS</strong> akan muncul.<?php endif; ?>
-      </p>
+      <p class="text-muted" style="font-size:.8rem;margin-top:10px">Tombol <strong>Lanjut ke TOPSIS</strong> muncul setelah penilaian konsisten.</p>
     </form>
   </div>
 </div>
@@ -349,13 +335,13 @@ include __DIR__ . '/../includes/navbar.php';
     <div class="cr-box <?= $hasil['konsisten'] ? 'ok' : 'bad' ?>">
       <div class="cr-icon"><?= icon($hasil['konsisten'] ? 'check' : 'alert') ?></div>
       <div class="cr-text">
-        <div class="cr-title"><?= $hasil['interpretasi'] ?></div>
+        <div class="cr-title"><?= $hasil['konsisten'] ? 'Penilaian Anda sudah konsisten. Anda dapat melanjutkan ke TOPSIS.' : 'Penilaian Anda belum konsisten. Silakan perbaiki beberapa perbandingan yang ditandai.' ?></div>
         <div class="cr-detail">
           λ_max = <strong><?= $hasil['lambda_max'] ?></strong> |
           CI = <strong><?= $hasil['CI'] ?></strong> |
           RI = <strong><?= $hasil['RI'] ?></strong> |
           CR = <strong><?= $hasil['CR'] ?></strong>
-          <?= $hasil['konsisten'] ? '— Lanjutkan ke TOPSIS' : '— Revisi matriks perbandingan (lihat kotak saran di atas)' ?>
+          
         </div>
       </div>
     </div>
@@ -533,6 +519,13 @@ function updateRecipr(i, j) {
   const v = bacaNilai(inp.value);
   const display = document.getElementById('r_' + j + '_' + i);
   const hidden  = document.getElementById('h_' + j + '_' + i);
+  if (inp.value === '') {          // belum dipilih: netral, bukan galat
+    inp.classList.remove('invalid');
+    if (display) display.textContent = '1/x';
+    if (note) { note.textContent = 'Belum dipilih'; note.className = 'cell-note'; }
+    updateProgres();
+    return;
+  }
   if (v === null || v < 0.111 - 1e-9 || v > 9) {
     inp.classList.add('invalid');
     if (note) { note.textContent = 'Pilih salah satu pilihan'; note.className = 'cell-note bad'; }
@@ -547,6 +540,17 @@ function updateRecipr(i, j) {
     else                         { note.textContent = KODE_KRITERIA[j] + ' lebih penting · nilai ' + tampilNilai(v); }
     note.className = 'cell-note';
   }
+  updateProgres();
+}
+
+function updateProgres() {
+  const sel = document.querySelectorAll('.matrix-input');
+  let terisi = 0;
+  sel.forEach(x => { if (x.value !== '' && bacaNilai(x.value) !== null) terisi++; });
+  const total = sel.length;
+  const t = document.getElementById('ahpProgTeks'), b = document.getElementById('ahpProgBar');
+  if (t) t.textContent = terisi >= total ? 'Semua ' + total + ' perbandingan sudah terisi. Tekan tombol hitung.' : 'Terisi ' + terisi + ' dari ' + total + ' perbandingan';
+  if (b) b.style.width = (total ? Math.round(terisi / total * 100) : 0) + '%';
 }
 
 // Inisialisasi semua kotak saat halaman dimuat, dan saat diubah
@@ -559,9 +563,9 @@ document.querySelectorAll('.matrix-input').forEach(inp => {
 
 // Reset matriks
 function resetMatrix() {
-  if (!confirm('Reset semua nilai matriks menjadi 1?')) return;
+  if (!confirm('Kosongkan semua pilihan?')) return;
   document.querySelectorAll('.matrix-input').forEach(inp => {
-    inp.value = '1';
+    inp.value = '';
     inp.dispatchEvent(new Event('change'));
   });
 }
