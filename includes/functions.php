@@ -915,6 +915,20 @@ function namaSesiTampil(array $h): string {
     return $n;
 }
 
+/** Ikon info kecil dengan penjelasan singkat istilah teknis (hover/fokus/sentuh; lihat assets/js/script.js). */
+function tip(string $kunci): string {
+    static $t = [
+        'CR' => ['CR (Consistency Ratio)', 'Menunjukkan tingkat konsistensi jawaban perbandingan AHP. CR ≤ 0,1 berarti penilaian memenuhi batas konsistensi.'],
+        'CC' => ['CC (Closeness Coefficient)', 'Kedekatan relatif mobil terhadap solusi ideal. Semakin mendekati 1, semakin tinggi prioritas rekomendasinya.'],
+        'D+' => ['D⁺ (Jarak Solusi Ideal Positif)', 'Jarak mobil dari solusi ideal terbaik. Semakin kecil nilainya, semakin baik.'],
+        'D-' => ['D⁻ (Jarak Solusi Ideal Negatif)', 'Jarak mobil dari solusi ideal terburuk. Semakin besar nilainya, semakin baik.'],
+    ];
+    if (!isset($t[$kunci])) return '';
+    [$judul, $isi] = $t[$kunci];
+    return '<button type="button" class="tip-btn" data-tip="' . htmlspecialchars($judul . ': ' . $isi, ENT_QUOTES, 'UTF-8')
+         . '" aria-label="Penjelasan ' . htmlspecialchars($judul, ENT_QUOTES, 'UTF-8') . '">i</button>';
+}
+
 function badgeTipe($tipe) {
     if ($tipe === 'benefit') {
         return '<span class="badge badge-green">↑ Benefit</span>';

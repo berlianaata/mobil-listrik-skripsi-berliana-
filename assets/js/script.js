@@ -360,3 +360,38 @@ document.addEventListener('error', function (e) {
         if (el.parentNode) el.parentNode.classList.add('foto-gagal');
     }
 }, true);
+
+
+// ---- Tooltip istilah: tampil saat diarahkan/difokus, atau diklik/disentuh (untuk ponsel) ----
+(function () {
+    var pop = null, aktif = null, terkunci = false;
+    function buat() { pop = document.createElement('div'); pop.id = 'tipPop'; pop.setAttribute('role', 'tooltip'); pop.hidden = true; document.body.appendChild(pop); }
+    function tampil(btn) {
+        if (!pop) buat();
+        aktif = btn; pop.textContent = btn.getAttribute('data-tip'); pop.hidden = false;
+        var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+        var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+        var y = r.bottom + 8; if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 8);
+        pop.style.left = x + 'px'; pop.style.top = y + 'px';
+        document.querySelectorAll('.tip-btn.open').forEach(function (b) { b.classList.remove('open'); });
+        btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+    }
+    function tutup() {
+        if (pop) pop.hidden = true;
+        if (aktif) { aktif.classList.remove('open'); aktif.setAttribute('aria-expanded', 'false'); }
+        aktif = null; terkunci = false;
+    }
+    function btnDari(e) { return e.target.closest ? e.target.closest('.tip-btn') : null; }
+    document.addEventListener('mouseover', function (e) { var b = btnDari(e); if (b && !terkunci) tampil(b); });
+    document.addEventListener('mouseout', function (e) { if (btnDari(e) && !terkunci) tutup(); });
+    document.addEventListener('focusin', function (e) { var b = btnDari(e); if (b && !terkunci) tampil(b); });
+    document.addEventListener('focusout', function (e) { if (btnDari(e) && !terkunci) tutup(); });
+    document.addEventListener('click', function (e) {
+        var b = btnDari(e);
+        if (b) { e.preventDefault(); e.stopPropagation(); if (terkunci && aktif === b) { tutup(); } else { tampil(b); terkunci = true; } return; }
+        if (aktif) tutup();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && aktif) tutup(); });
+    window.addEventListener('scroll', function () { if (aktif) tutup(); }, true);
+    window.addEventListener('resize', function () { if (aktif) tutup(); });
+})();

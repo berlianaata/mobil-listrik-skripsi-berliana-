@@ -152,7 +152,7 @@ include __DIR__ . '/../includes/navbar.php';
     <?php endif; ?>
     <div style="text-align:right;flex-shrink:0">
       <div style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.35);border-radius:var(--radius);padding:18px 24px">
-        <div style="font-size:0.72rem;color:rgba(255,255,255,0.86);margin-bottom:4px">Skor TOPSIS (CC)</div>
+        <div style="font-size:0.72rem;color:rgba(255,255,255,0.86);margin-bottom:4px">Skor TOPSIS (CC) <?= tip('CC') ?></div>
         <div style="font-size:2.6rem;font-weight:600;color:#fff;line-height:1"><?= formatAngka($top1['CC'], 4) ?></div>
         <div style="font-size:0.78rem;color:rgba(255,255,255,0.86);margin-top:4px"><?= round($top1['CC']*100, 1) ?>% mendekati ideal</div>
         <div class="cc-bar" style="width:100%;margin-top:8px;height:6px">
@@ -180,7 +180,7 @@ include __DIR__ . '/../includes/navbar.php';
       <?php endif; ?>
     </p>
     <div class="table-wrap"><table>
-      <thead><tr><th>Peringkat</th><th>Versi Anda</th><th>Nilai (CC)</th><th>Versi Pakar</th><th>Nilai (CC)</th></tr></thead>
+      <thead><tr><th>Peringkat</th><th>Versi Anda</th><th>Nilai (CC) <?= tip('CC') ?></th><th>Versi Pakar</th><th>Nilai (CC) <?= tip('CC') ?></th></tr></thead>
       <tbody>
       <?php for ($i = 0; $i < min(5, count($ranking)); $i++): ?>
         <tr>
@@ -267,7 +267,7 @@ include __DIR__ . '/../includes/navbar.php';
           <?php endif; ?>
 
           <div style="background:var(--primary-light);border-radius:10px;padding:12px;text-align:center">
-            <div style="font-size:0.7rem;color:var(--primary-dark);font-weight:700;margin-bottom:2px">Skor TOPSIS (CC)</div>
+            <div style="font-size:0.7rem;color:var(--primary-dark);font-weight:700;margin-bottom:2px">Skor TOPSIS (CC) <?= tip('CC') ?></div>
             <div style="font-size:1.6rem;font-weight:800;color:var(--primary)"><?= formatAngka($r['CC'],4) ?></div>
             <div class="cc-bar" style="margin:6px auto 0;width:80%">
               <div class="cc-bar-fill" style="width:<?= round($r['CC']*100,1) ?>%"></div>
@@ -299,9 +299,9 @@ include __DIR__ . '/../includes/navbar.php';
                 <span style="font-size:0.6rem;font-weight:400">(<?= $k['tipe']==='benefit'?'↑':'↓' ?>)</span>
               </th>
             <?php endforeach; ?>
-            <th>D⁺</th>
-            <th>D⁻</th>
-            <th>CC</th>
+            <th>D⁺ <?= tip('D+') ?></th>
+            <th>D⁻ <?= tip('D-') ?></th>
+            <th>CC <?= tip('CC') ?></th>
           </tr>
         </thead>
         <tbody>
@@ -358,7 +358,7 @@ include __DIR__ . '/../includes/navbar.php';
       <?php if ($sumber === 'pakar'): ?>
       Bobot pakar = rata-rata geometrik bobot <?= (int)$pakar['K'] ?> responden ahli yang konsisten (Teknomo, 2006). CR responden terbesar = <?= formatAngka($pakar['cr_maks'], 4) ?>.
       <?php else: ?>
-      CR = <?= formatAngka($bobotDB[0]['cr'] ?? 0, 4) ?> |
+      CR <?= tip('CR') ?> = <?= formatAngka($bobotDB[0]['cr'] ?? 0, 4) ?> |
       CI = <?= formatAngka($bobotDB[0]['ci'] ?? 0, 4) ?> |
       λ_max = <?= formatAngka($bobotDB[0]['lambda_max'] ?? 0, 4) ?>
       <?php endif; ?>

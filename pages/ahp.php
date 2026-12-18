@@ -143,10 +143,9 @@ include __DIR__ . '/../includes/navbar.php';
 
 <!-- INFO BOX -->
 <div class="info-box fade-up">
-  <strong>Mana yang lebih penting bagi Anda?</strong> Pilih jawaban di setiap kotak (10 perbandingan, dua kriteria sekaligus).
+  <strong>Mana yang lebih penting bagi Anda?</strong> Ada 10 perbandingan, dijawab satu per satu (dua kriteria sekaligus).
   Contoh <strong><?= clean($kriteria[0]['kode']) ?> vs <?= clean($kriteria[1]['kode']) ?></strong> (<?= clean($kriteria[0]['nama']) ?> dengan <?= clean($kriteria[1]['nama']) ?>):
   pilih <em><?= clean($kriteria[0]['kode']) ?> lebih penting</em> bila <?= clean($kriteria[0]['nama']) ?> menurut Anda lebih utama, atau <em>Sama penting</em> bila setara.
-  Bagian bawah tabel terisi otomatis.
 </div>
 
 <?php if ($tidakKonsisten): ?>
@@ -232,13 +231,43 @@ include __DIR__ . '/../includes/navbar.php';
     <span class="badge badge-blue">Ordo <?= $n ?>×<?= $n ?></span>
   </div>
   <div class="card-body">
-    <form method="POST" action="" id="formAHP">
+    <form method="POST" action="" id="formAHP" data-uid="<?= (int)$userId ?>" data-baru="<?= $hasil ? 1 : 0 ?>">
       <?= csrf_field() ?>
       <div class="ahp-progress" role="status" aria-live="polite">
         <div id="ahpProgTeks" style="font-size:.88rem;font-weight:600;margin-bottom:6px">Terisi 0 dari 10 perbandingan</div>
         <div class="progress-bar"><div class="progress-fill" id="ahpProgBar" style="width:0%"></div></div>
       </div>
-      <div class="table-wrap">
+      <!-- Mode bertahap (aktif oleh JavaScript); tabel di bawah tetap menjadi sumber data yang dikirim -->
+      <div id="wiz" class="wiz" hidden>
+        <div id="wizStep">
+          <div class="wiz-top"><span id="wizCount" class="wiz-count">Perbandingan 1 dari 10</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="wizBar" style="width:0%"></div></div>
+          <p class="wiz-q">Mana yang lebih penting bagi Anda?</p>
+          <div class="wiz-pair">
+            <div class="wiz-crit"><span class="kri-kode" id="wizKa"></span><span class="kri-nama" id="wizNa"></span></div>
+            <div class="wiz-vs">dibandingkan</div>
+            <div class="wiz-crit"><span class="kri-kode" id="wizKb"></span><span class="kri-nama" id="wizNb"></span></div>
+          </div>
+          <label for="wizSel" class="wiz-label">Pilih tingkat kepentingan</label>
+          <select id="wizSel" class="matrix-select wiz-select" aria-describedby="wizArti"></select>
+          <div id="wizArti" class="wiz-arti" aria-live="polite"></div>
+          <p class="text-muted wiz-hint">Pilih <em>Sama penting</em> bila setara. Makin besar angkanya, makin kuat perbedaannya.</p>
+          <div class="wiz-nav">
+            <button type="button" class="btn btn-outline" id="wizPrev">Sebelumnya</button>
+            <button type="button" class="btn btn-primary" id="wizNext" disabled>Selanjutnya</button>
+          </div>
+        </div>
+        <div id="wizSum" hidden>
+          <p class="wiz-q">Ringkasan jawaban Anda</p>
+          <p class="text-muted wiz-hint" style="margin-top:0">Periksa jawaban Anda. Klik <strong>Ubah</strong> untuk memperbaiki, lalu tekan tombol hitung.</p>
+          <ol id="wizList" class="wiz-list"></ol>
+          <div class="wiz-nav"><button type="button" class="btn btn-outline" id="wizBack">Sebelumnya</button></div>
+        </div>
+        <p class="wiz-switch"><a href="#" id="wizTabel">Tampilkan semua perbandingan dalam tabel</a></p>
+      </div>
+      <p class="wiz-switch" id="wizBalik" hidden><a href="#" id="wizKembali">Isi satu per satu</a></p>
+
+      <div class="table-wrap" id="ahpTabel">
         <table class="matrix-table">
           <thead>
             <tr>
@@ -278,6 +307,8 @@ include __DIR__ . '/../includes/navbar.php';
                     <div class="cell-cap"><?= clean($ki['kode']) ?> vs <?= clean($kj['kode']) ?></div>
                     <select class="matrix-input matrix-select<?= isset($saranSel[$i.'_'.$j]) ? ' saran' : '' ?>"
                             name="m[<?=$i?>][<?=$j?>]" id="m_<?=$i?>_<?=$j?>"
+                            data-ki="<?= clean($ki['kode']) ?>" data-kj="<?= clean($kj['kode']) ?>"
+                            data-ni="<?= clean($ki['nama']) ?>" data-nj="<?= clean($kj['nama']) ?>"
                             aria-describedby="n_<?=$i?>_<?=$j?>"
                             aria-label="Perbandingan <?= clean($ki['nama']) ?> dengan <?= clean($kj['nama']) ?>">
                       <option value=""<?= $kosongAwal ? ' selected' : '' ?> disabled>Pilih…</option>
@@ -307,7 +338,7 @@ include __DIR__ . '/../includes/navbar.php';
         </table>
       </div>
 
-      <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap">
+      <div style="display:flex;gap:10px;margin-top:22px;flex-wrap:wrap" id="aksiAHP">
         <?php $siapLanjut = $hasil ? !empty($hasil['konsisten']) : ($stBobot['ada'] && $stBobot['konsisten']); ?>
         <button type="submit" class="btn <?= $siapLanjut ? 'btn-outline' : 'btn-primary btn-lg' ?>" id="btnHitungAHP">
           <?= $stBobot['ada'] ? 'Hitung Ulang AHP' : 'Hitung Bobot AHP' ?>
@@ -604,7 +635,108 @@ document.getElementById('hasilAHP')?.scrollIntoView({behavior:'smooth', block:'s
 <?php endif; ?>
 </script>
 
+<script>
+// --- Pengisian bertahap: satu pasangan per tampilan. Data tetap dikirim lewat 10 kotak pilihan di tabel (urutan & nilai sama). ---
+(function () {
+  const form = document.getElementById('formAHP'), wiz = document.getElementById('wiz');
+  if (!form || !wiz) return;
+  const sels = Array.from(form.querySelectorAll('select.matrix-input'));   // urutan DOM = urutan pasangan C1-C2 ... C4-C5
+  const N = sels.length;
+  const KATA = {9:'mutlak lebih penting',8:'hampir mutlak lebih penting',7:'sangat lebih penting',6:'jelas lebih penting',5:'lebih penting',4:'cukup lebih penting',3:'sedikit lebih penting',2:'agak lebih penting'};
+  const $ = id => document.getElementById(id);
+  const tabel = $('ahpTabel'), aksi = $('aksiAHP'), btnHitung = $('btnHitungAHP'), balik = $('wizBalik');
+  let idx = 0, modeTabel = false;
+  const kunci = 'ahpDraft_' + (form.dataset.uid || '0');
+
+  // --- draf jawaban sementara (sessionStorage): hanya membantu saat muat ulang di tab yang sama, bukan penyimpanan permanen ---
+  function simpanDraf() { try { sessionStorage.setItem(kunci, JSON.stringify(sels.map(x => x.value))); } catch (e) {} }
+  function muatDraf() {
+    try {
+      if (form.dataset.baru === '1') { sessionStorage.removeItem(kunci); return; }   // baru dihitung: jawaban sudah tersimpan di server
+      const d = JSON.parse(sessionStorage.getItem(kunci) || 'null');
+      if (Array.isArray(d) && d.length === N) d.forEach((v, k) => {
+        if (v !== '' && Array.from(sels[k].options).some(o => o.value === v) && sels[k].value !== v) { sels[k].value = v; sels[k].dispatchEvent(new Event('change')); }
+      });
+    } catch (e) {}
+  }
+
+  function terisi(k) { return sels[k].value !== '' && bacaNilai(sels[k].value) !== null; }
+  function semuaTerisi() { return sels.every((_, k) => terisi(k)); }
+  function arti(k) {
+    const s = sels[k], ni = s.dataset.ni, nj = s.dataset.nj, v = bacaNilai(s.value);
+    if (v === null) return '';
+    if (Math.abs(v - 1) < 1e-3) return ni + ' dan ' + nj + ' dianggap sama penting.';
+    const besar = v > 1 ? v : 1 / v, kk = Math.round(besar);
+    if (kk < 2 || kk > 9 || Math.abs(besar - kk) > 1e-3) return 'Nilai khusus; pilih salah satu pilihan yang tersedia.';
+    return v > 1 ? ni + ' dianggap ' + KATA[kk] + ' dibandingkan ' + nj + '.' : nj + ' dianggap ' + KATA[kk] + ' dibandingkan ' + ni + '.';
+  }
+  function labelJawaban(k) { const s = sels[k]; return s.options[s.selectedIndex] ? s.options[s.selectedIndex].text : ''; }
+
+  function tampilLangkah() {
+    $('wizStep').hidden = false; $('wizSum').hidden = true;
+    const s = sels[idx];
+    $('wizCount').textContent = 'Perbandingan ' + (idx + 1) + ' dari ' + N;
+    $('wizBar').style.width = Math.round((idx + 1) / N * 100) + '%';
+    $('wizKa').textContent = s.dataset.ki; $('wizNa').textContent = s.dataset.ni;
+    $('wizKb').textContent = s.dataset.kj; $('wizNb').textContent = s.dataset.nj;
+    const w = $('wizSel'); w.innerHTML = s.innerHTML; w.value = s.value;    // pilihan & penjelasan sama persis dengan dropdown tabel
+    $('wizArti').textContent = arti(idx);
+    $('wizPrev').disabled = idx === 0;
+    $('wizNext').textContent = idx === N - 1 ? 'Lihat Ringkasan' : 'Selanjutnya';
+    $('wizNext').disabled = !terisi(idx);
+    btnHitung.hidden = true;
+  }
+  function tampilRingkasan() {
+    $('wizStep').hidden = true; $('wizSum').hidden = false;
+    const ol = $('wizList'); ol.innerHTML = '';
+    sels.forEach((s, k) => {
+      const li = document.createElement('li'); if (s.classList.contains('saran')) li.className = 'saran';
+      const t = document.createElement('div'); t.className = 'wiz-item';
+      const a = document.createElement('div');
+      a.innerHTML = '<strong></strong><br><span></span>';
+      a.firstChild.textContent = s.dataset.ki + ' ' + s.dataset.ni + ' vs ' + s.dataset.kj + ' ' + s.dataset.nj + (s.classList.contains('saran') ? '  (perlu ditinjau)' : '');
+      a.lastChild.textContent = terisi(k) ? arti(k) + ' [' + labelJawaban(k) + ']' : 'Belum dijawab';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-outline btn-sm'; b.textContent = 'Ubah';
+      b.addEventListener('click', () => { idx = k; render(); });
+      t.appendChild(a); t.appendChild(b); li.appendChild(t); ol.appendChild(li);
+    });
+    btnHitung.hidden = false;
+  }
+  function render() {
+    if (modeTabel) return;
+    if (idx >= N) { if (!semuaTerisi()) { idx = sels.findIndex((_, k) => !terisi(k)); tampilLangkah(); return; } tampilRingkasan(); } else tampilLangkah();
+  }
+  function setMode(tab) {
+    modeTabel = tab; wiz.hidden = tab; balik.hidden = !tab; tabel.hidden = !tab;
+    form.classList.toggle('wiz-on', !tab);
+    btnHitung.hidden = !tab ? true : false;
+    if (!tab) { idx = semuaTerisi() ? N : Math.max(0, sels.findIndex((_, k) => !terisi(k))); render(); }
+  }
+
+  $('wizSel').addEventListener('change', e => {
+    const s = sels[idx]; s.value = e.target.value; s.dispatchEvent(new Event('change', {bubbles: true}));
+    $('wizArti').textContent = arti(idx); $('wizNext').disabled = !terisi(idx);
+  });
+  $('wizPrev').addEventListener('click', () => { if (idx > 0) { idx--; render(); } });
+  $('wizNext').addEventListener('click', () => { if (!terisi(idx)) return; idx++; render(); });
+  $('wizBack').addEventListener('click', () => { idx = N - 1; render(); });
+  $('wizTabel').addEventListener('click', e => { e.preventDefault(); setMode(true); });
+  $('wizKembali').addEventListener('click', e => { e.preventDefault(); setMode(false); });
+  sels.forEach(s => s.addEventListener('change', () => { simpanDraf(); if (!modeTabel && idx < N) { $('wizArti').textContent = arti(idx); $('wizNext').disabled = !terisi(idx); } }));
+  // Isi Contoh / Kosongkan mengubah banyak kotak sekaligus: segarkan tampilan bertahap
+  let massal = false;
+  window.addEventListener('load', () => ['isiContoh', 'resetMatrix'].forEach(n => { const f = window[n]; if (typeof f === 'function') window[n] = function () { massal = true; try { return f.apply(this, arguments); } finally { massal = false; } }; }));
+  const asli = window.updateProgres; window.updateProgres = function () { asli && asli(); if (!modeTabel) { if (idx >= N && !semuaTerisi()) idx = 0; else if (massal && semuaTerisi()) idx = N; render(); } };
+
+  // Awal: jawaban dari server/draf; tampilkan langkah pertama yang belum dijawab, atau ringkasan bila lengkap
+  muatDraf();
+  tabel.hidden = true; wiz.hidden = false; form.classList.add('wiz-on');
+  idx = semuaTerisi() ? N : Math.max(0, sels.findIndex((_, k) => !terisi(k)));
+  render();
+})();
+</script>
 <?php if ($tidakKonsisten && $_SERVER['REQUEST_METHOD'] === 'POST'): ?>
+
 <script>document.getElementById('saranRevisi')?.scrollIntoView({behavior:'smooth',block:'center'});</script>
 <?php endif; ?>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
