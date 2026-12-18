@@ -397,6 +397,54 @@ function getKriteria($aktifSaja = true) {
 // KENDARAAN HELPERS
 // -----------------------------------------
 
+/** Filter alternatif dari baris preferensi pengguna (null/kosong = tanpa batas). */
+function filterDariPref($pref): array {
+    return [
+        'tipe'         => $pref['filter_tipe']        ?? null,
+        'bodi'         => $pref['filter_bodi']        ?? null,
+        'kursi_min'    => $pref['filter_kursi_min']   ?? null,
+        'anggaran_max' => $pref['filter_anggaran_max'] ?? null,
+    ];
+}
+
+/** Jumlah mobil yang benar-benar lolos filter (hasil query aktual, bukan angka tetap). */
+function jumlahAlternatif(array $filter, $limit = 50): int {
+    return count(getKendaraanFiltered($filter, $limit));
+}
+
+/** Pesan untuk jumlah alternatif: null bila cukup (>= 2). */
+function pesanJumlahAlternatif(int $n): ?string {
+    if ($n === 0) return 'Tidak ditemukan mobil listrik yang sesuai dengan preferensi Anda. Silakan ubah atau kurangi filter yang dipilih.';
+    if ($n === 1) return 'Pilihan Anda saat ini hanya menghasilkan 1 mobil listrik. Silakan ubah preferensi agar tersedia minimal 2 mobil listrik untuk dibandingkan.';
+    return null;
+}
+
+/**
+ * Halaman penjelasan bila alternatif < 2 (menggantikan pengalihan berulang ke Preferensi).
+ * Tidak ada perhitungan atau penyimpanan; pengguna bisa langsung mengubah preferensi.
+ */
+function tampilkanAlternatifKurang(int $n, string $halaman): void {
+    global $pageTitle;
+    $GLOBALS['currentPath'] = $_SERVER['PHP_SELF'];   // navbar membacanya sebagai variabel global
+    include __DIR__ . '/header.php';
+    include __DIR__ . '/navbar.php';
+    ?>
+<div class="card fade-up mb-4" style="border-left:4px solid #c2410c">
+  <div class="card-header"><h3>Mobil listrik belum cukup untuk dibandingkan</h3><span class="badge badge-red"><?= (int)$n ?> mobil</span></div>
+  <div class="card-body" style="font-size:.92rem;line-height:1.7">
+    <p><?= clean(pesanJumlahAlternatif($n)) ?></p>
+    <p class="text-muted" style="font-size:.85rem"><?= clean($halaman) ?> membutuhkan minimal 2 mobil listrik. Bobot AHP Anda tidak berubah karena filter.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <a class="btn btn-primary btn-lg" href="<?= APP_URL ?>/pages/preferensi.php">Ubah Preferensi</a>
+      <a class="btn btn-outline" href="<?= APP_URL ?>/pages/dashboard.php">Kembali ke Dashboard</a>
+    </div>
+  </div>
+</div>
+<?php
+    include __DIR__ . '/footer.php';
+    exit;
+}
+
 function getKendaraanFiltered($filter = [], $limit = 50) {
     $conn  = db();
     $where = ["k.status = 'aktif'",
@@ -539,11 +587,13 @@ function statusAlur($userId, string $halaman = ''): array {
                       'kursi_min' => $pref['filter_kursi_min'] ?? null, 'anggaran_max' => $pref['filter_anggaran_max'] ?? null];
         $terbaru = $cocok && (json_decode((string)($t['filter_json'] ?? ''), true) == $filterNow);
     }
+    $nAlt = $pref ? jumlahAlternatif(filterDariPref($pref), $pref['jumlah_alt'] ?? 50) : null;
     $crTeks = $st['cr'] !== null ? number_format((float)$st['cr'], 4, '.', '') : '';
 
     $langkah = [
-        ['judul' => 'Preferensi', 'status' => $pref ? 'selesai' : 'belum',
-         'teks' => $pref ? 'Sudah disimpan' : 'Belum disimpan (tanpa ini, semua mobil dipakai)'],
+        ['judul' => 'Preferensi', 'status' => $pref ? (($nAlt !== null && $nAlt < 2) ? 'perlu' : 'selesai') : 'belum',
+         'teks' => $pref ? ('Sudah disimpan, ' . $nAlt . ' mobil listrik sesuai' . (($nAlt !== null && $nAlt < 2) ? ' (minimal 2). Ubah preferensi' : ''))
+                        : 'Belum disimpan (tanpa ini, semua mobil dipakai)'],
         ['judul' => 'AHP dihitung', 'status' => $st['ada'] ? 'selesai' : 'belum',
          'teks' => $st['ada'] ? 'Sudah dihitung' : 'Belum dihitung. Isi Penilaian AHP dulu'],
         ['judul' => 'AHP konsisten', 'status' => !$st['ada'] ? 'belum' : ($st['konsisten'] ? 'selesai' : 'perlu'),
@@ -557,7 +607,8 @@ function statusAlur($userId, string $halaman = ''): array {
          'teks' => $n > 0 ? "$n perhitungan tersimpan" : 'Belum ada. Tercatat otomatis setelah TOPSIS selesai'],
     ];
 
-    if (!$pref && !$st['ada'])              $next = ['Simpan Preferensi dan Lanjut ke AHP', '/pages/preferensi.php', 'Mulai dari memilih jenis mobil yang ingin dibandingkan.'];
+    if ($pref && $nAlt !== null && $nAlt < 2) $next = ['Ubah Preferensi', '/pages/preferensi.php', (string)pesanJumlahAlternatif($nAlt)];
+    elseif (!$pref && !$st['ada'])              $next = ['Simpan Preferensi dan Lanjut ke AHP', '/pages/preferensi.php', 'Mulai dari memilih jenis mobil yang ingin dibandingkan.'];
     elseif (!$st['ada'])                    $next = ['Isi Penilaian AHP', '/pages/ahp.php', 'Bandingkan tingkat kepentingan kriteria, lalu hitung bobotnya.'];
     elseif (!$st['konsisten'])              $next = ['Perbaiki Penilaian AHP', '/pages/ahp.php', 'Penilaian belum konsisten, jadi belum bisa lanjut ke TOPSIS.'];
     elseif (!$terbaru)                      $next = ['Lanjut ke TOPSIS', '/pages/topsis.php', 'Penilaian AHP sudah konsisten. Saatnya menghitung peringkat mobil.'];
@@ -576,6 +627,7 @@ function statusAlur($userId, string $halaman = ''): array {
  */
 function tampilkanGerbangAHP(array $st, string $halaman): void {
     global $pageTitle;
+    $GLOBALS['currentPath'] = $_SERVER['PHP_SELF'];   // navbar membacanya sebagai variabel global
     $pakar  = bobotPakar();
     include __DIR__ . '/header.php';
     include __DIR__ . '/navbar.php';

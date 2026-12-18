@@ -44,9 +44,7 @@ $limit      = $pref['jumlah_alt'] ?? 50;
 $kendaraan  = getKendaraanFiltered($filter, $limit);
 
 if (count($kendaraan) < 2) {
-    setFlash('warning', 'Data kendaraan kurang dari 2. Ubah preferensi filter Anda.');
-    header('Location: ' . APP_URL . '/pages/preferensi.php');
-    exit;
+    tampilkanAlternatifKurang(count($kendaraan), 'Perhitungan TOPSIS');   // penjelasan + tombol Ubah Preferensi, tanpa perhitungan
 }
 
 // --- Susun matriks keputusan ---
