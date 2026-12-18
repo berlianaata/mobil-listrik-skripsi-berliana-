@@ -464,9 +464,9 @@ CC ∈ [0, 1] — Semakin besar → semakin mendekati solusi ideal positif</div>
                 <tr>
                   <th>#</th>
                   <th>Alternatif (EV)</th>
-                  <th>D⁺</th>
-                  <th>D⁻</th>
-                  <th>CC = D⁻/(D⁺+D⁻)</th>
+                  <th>D⁺ <?= tip('D+') ?></th>
+                  <th>D⁻ <?= tip('D-') ?></th>
+                  <th>CC = D⁻/(D⁺+D⁻) <?= tip('CC') ?></th>
                   <th>Preferensi</th>
                 </tr>
               </thead>
