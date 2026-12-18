@@ -59,9 +59,7 @@ $limit     = $pref['jumlah_alt'] ?? 50;
 $kendaraan = getKendaraanFiltered($filter, $limit);
 
 if (count($kendaraan) < 2) {
-    setFlash('warning', 'Data kendaraan tidak cukup untuk analisis.');
-    header('Location: ' . APP_URL . '/pages/preferensi.php');
-    exit;
+    tampilkanAlternatifKurang(count($kendaraan), 'Hasil Rekomendasi');
 }
 
 // --- Hitung ulang TOPSIS ---
