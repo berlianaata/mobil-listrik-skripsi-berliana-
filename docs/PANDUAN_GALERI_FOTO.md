@@ -31,8 +31,8 @@ Catatan penting:
 Skrip menyimpan hasilnya di penyimpanan peramban (khusus situs oto.com) dan menggabungkannya per mobil.
 Tidak ada yang dikirim ke mana pun. Menjalankannya dua kali pada halaman yang sama tidak membuat duplikat.
 
-Jika tabel kosong atau namanya salah, **jangan lanjut ke mobil lain**. Kirim ke saya tangkapan layar tabel
-Console tersebut (isinya hanya alamat foto, tidak ada data rahasia) supaya skrip pengumpul bisa saya sesuaikan
+Jika tabel kosong atau namanya salah, **jangan lanjut ke mobil lain**. Simpan tangkapan layar tabel
+Console tersebut (isinya hanya alamat foto, tidak ada data rahasia) sebagai bahan penyesuaian skrip pengumpul
 dengan susunan halaman yang asli.
 
 ## B. Simpan hasilnya ke berkas

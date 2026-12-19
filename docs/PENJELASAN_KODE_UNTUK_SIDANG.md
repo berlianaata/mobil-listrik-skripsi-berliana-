@@ -33,8 +33,8 @@ responden, lalu dinormalisasi agar jumlahnya 1 (Teknomo). Bobot gabungan dipakai
 menyimpan hasil ke `hasil_ahp_pakar` dan `hasil_topsis_pakar`.
 
 ## 5. Validasi (`pages/validasi.php`)
-Admin mengunggah CSV dari Excel penelitian. `pakarBacaCsv` membaca (titik atau koma desimal), membandingkan
-874 butir dengan hasil web; selisih di bawah 0,000001 dianggap sesuai. Berkas tidak disimpan di server.
+Admin mengunggah berkas Excel (.xlsx) penelitian. `xlsxBaca` (`includes/xlsx.php`, memerlukan ekstensi PHP zip) membaca
+lembar kerja, lalu setiap butir (titik atau koma desimal) dibandingkan dengan hasil web; selisih di bawah 0,000001 dianggap sesuai. Berkas tidak disimpan di server.
 
 ## 6. Penyimpanan dan riwayat
 `history_perhitungan` menyimpan filter, bobot, dan peringkat 10 teratas per perhitungan; pengguna hanya dapat
