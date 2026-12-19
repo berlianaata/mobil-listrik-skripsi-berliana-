@@ -120,7 +120,7 @@ Log galat: `C:\xampp\apache\logs\spk_ev-error.log`. Bila responden melaporkan ko
    karena itu semua pengamanan di atas tetap diperlukan.
 8. Pantau lalu lintas di `http://127.0.0.1:4040` (dashboard lokal ngrok).
 
-## 8. Uji yang HARUS Anda lakukan sendiri (tidak bisa saya lakukan dari sini)
+## 8. Pengujian yang harus dilakukan sendiri pada komputer dan jaringan Anda
 
 0. Di komputer XAMPP, sebelum ngrok dijalankan, jalankan pemeriksaan kesiapan (hanya membaca, tidak
    menampilkan sandi). Semua baris harus LULUS:

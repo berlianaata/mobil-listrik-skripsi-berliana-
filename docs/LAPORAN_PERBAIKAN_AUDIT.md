@@ -1,5 +1,7 @@
 # Laporan Perbaikan Audit SPK-EV
 
+Catatan: dokumen ini merupakan catatan historis per 10 Desember 2026. Kondisi terbaru aplikasi dijelaskan pada `README.md`.
+
 Dasar: laporan audit kesiapan ngrok (temuan T-01 sampai T-18). Pengujian dilakukan di sandbox Linux
 dengan Apache 2.4 + mod_php 8.3 + MariaDB, database baru dari `config/init.sql`. Pengujian pada XAMPP
 Windows dan ngrok asli BELUM dilakukan.
@@ -53,7 +55,7 @@ Kelas `AHP.php` dan `TOPSIS.php` dan `includes/pakar.php` tidak diubah logikanya
 
 ## 4. Hasil pengujian ulang (Apache + mod_php, database baru)
 
-Total 186 skenario: 185 lulus, 1 tercatat gagal (AGR-01) karena kata kunci uji saya salah ("dikecualikan"
+Total 186 skenario: 185 lulus, 1 tercatat gagal (AGR-01) karena kata kunci pengujian salah ("dikecualikan"
 padahal halaman memakai "tidak ikut"); pemeriksaan isi yang sama (AGR-01b) lulus dan angkanya cocok.
 
 | Area | Hasil |
@@ -64,7 +66,7 @@ padahal halaman memakai "tidak ikut"); pemeriksaan isi yang sama (AGR-01b) lulus
 | TOPSIS pribadi vs numpy | Urutan 10 teratas sama; selisih CC maks 5.0e-7 |
 | Agregasi pakar (CR<=0,1, rata-rata geometrik) | 0,4278; 0,2451; 0,1602; 0,1053; 0,0617, jumlah 1 |
 | TOPSIS pakar vs numpy | 43 baris urutan sama; selisih CC 5.3e-8 |
-| Validasi CSV | 871 sesuai, 3 tidak (artefak CSV uji buatan saya, sama dengan sebelum perbaikan) |
+| Validasi CSV | 871 sesuai, 3 tidak (artefak CSV uji sintetis, sama dengan sebelum perbaikan) |
 | SQL injection, XSS, CSRF, IDOR | Tidak ada celah ditemukan |
 | Input tidak sah (nama panjang, array, nilai AHP/kendaraan ekstrem) | Ditolak rapi |
 | Tautan internal | 70 URL, 0 rusak |

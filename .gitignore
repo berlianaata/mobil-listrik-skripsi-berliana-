@@ -1,3 +1,16 @@
 # Konfigurasi lokal berisi sandi database: jangan ikut Git
 config/config.local.php
 *.log
+
+# Berkas cadangan dan sementara
+*.bak
+*.tmp
+*~
+*cadangan*.sql
+*cadangan*.zip
+
+# Berkas sistem dan editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
