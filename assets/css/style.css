@@ -810,3 +810,5 @@ button.menu-item {
 @media (max-width: 520px) { .wiz-pair { grid-template-columns: 1fr; } .wiz-vs { padding: 0; } .wiz-nav .btn { min-width: 0; flex: 1; } }
 
 [hidden] { display: none !important; }
+
+.calc-note { font-size: 0.82rem; color: var(--text-muted); margin: 0 0 10px; line-height: 1.5; }

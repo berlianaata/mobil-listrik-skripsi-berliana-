@@ -282,6 +282,7 @@ document.getElementById('formTopsis').addEventListener('submit', function () {
           <div class="calc-step-title">Matriks Keputusan Awal (X)</div>
         </div>
         <div class="calc-step-body">
+          <p class="calc-note">Tabel ini berisi nilai setiap kendaraan pada lima kriteria. <strong>Benefit (↑)</strong>: semakin besar nilainya, semakin baik. <strong>Cost (↓)</strong>: semakin kecil nilainya, semakin baik.</p>
           <div class="formula-box">X = [x_ij] ; i = 1,...,<?= count($kendaraan) ?> (alternatif) ; j = 1,...,<?= $n ?> (kriteria)</div>
           <div class="table-wrap">
             <table>
@@ -316,13 +317,11 @@ document.getElementById('formTopsis').addEventListener('submit', function () {
       <div class="calc-step">
         <div class="calc-step-head">
           <div class="calc-step-num">2</div>
-          <div class="calc-step-title">Matriks Normalisasi (R) — Vector Normalization</div>
+          <div class="calc-step-title">Matriks Normalisasi (R)</div>
         </div>
         <div class="calc-step-body">
-          <div class="formula-box">r_ij = x_ij / √(Σᵢ x_ij²)
-
-Normalisasi panjang vektor setiap kolom = 1
-Tujuan: Menyetarakan skala antar kriteria yang berbeda satuan</div>
+          <p class="calc-note">Normalisasi dilakukan untuk menyetarakan nilai kriteria yang memiliki satuan berbeda. Metodenya <em>Vector Normalization</em>, yaitu normalisasi dengan panjang vektor setiap kolom.</p>
+          <div class="formula-box">r_ij = x_ij / √(Σᵢ x_ij²)</div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -359,6 +358,7 @@ Tujuan: Menyetarakan skala antar kriteria yang berbeda satuan</div>
           <div class="calc-step-title">Matriks Normalisasi Terbobot (V)</div>
         </div>
         <div class="calc-step-body">
+          <p class="calc-note">Nilai hasil normalisasi dikalikan dengan bobot kriteria dari AHP.</p>
           <div class="formula-box">v_ij = w_j × r_ij
 
 Bobot dari AHP:
@@ -407,8 +407,8 @@ Bobot dari AHP:
           <div class="formula-box">Kriteria Benefit (↑): A⁺_j = max(v_ij) , A⁻_j = min(v_ij)
 Kriteria Cost   (↓): A⁺_j = min(v_ij) , A⁻_j = max(v_ij)
 
-A⁺ = kondisi terbaik yang mungkin dicapai
-A⁻ = kondisi terburuk yang mungkin terjadi</div>
+</div>
+          <p class="calc-note"><strong>A⁺</strong>: kondisi ideal terbaik pada setiap kriteria. <strong>A⁻</strong>: kondisi ideal terburuk pada setiap kriteria. Pada kriteria Benefit nilai terbesar yang terbaik; pada kriteria Cost nilai terkecil yang terbaik.</p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -448,16 +448,17 @@ A⁻ = kondisi terburuk yang mungkin terjadi</div>
       <div class="calc-step mb-3">
         <div class="calc-step-head">
           <div class="calc-step-num">5–6</div>
-          <div class="calc-step-title">Jarak Euclidean &amp; Nilai Preferensi (CC)</div>
+          <div class="calc-step-title">Jarak ke Solusi Ideal &amp; Nilai Preferensi (CC)</div>
         </div>
         <div class="calc-step-body">
-          <div class="formula-box">Langkah 5 — Jarak Euclidean:
-D⁺_i = √Σⱼ(v_ij − A⁺_j)²   [Jarak ke solusi ideal positif]
-D⁻_i = √Σⱼ(v_ij − A⁻_j)²   [Jarak ke solusi ideal negatif]
-
-Langkah 6 — Nilai Preferensi Relatif:
-CC_i = D⁻_i / (D⁺_i + D⁻_i)
-CC ∈ [0, 1] — Semakin besar → semakin mendekati solusi ideal positif</div>
+          <p class="calc-note"><strong>A. Jarak ke Solusi Ideal</strong><br>
+          <strong>D⁺</strong>: jarak kendaraan ke kondisi terbaik — semakin kecil, semakin baik.<br>
+          <strong>D⁻</strong>: jarak kendaraan ke kondisi terburuk — semakin besar, semakin baik.</p>
+          <div class="formula-box">D⁺_i = √Σⱼ(v_ij − A⁺_j)²
+D⁻_i = √Σⱼ(v_ij − A⁻_j)²</div>
+          <p class="calc-note"><strong>B. Nilai Preferensi (CC)</strong><br>
+          CC menunjukkan kedekatan kendaraan terhadap kondisi terbaik. Nilainya 0 sampai 1; semakin besar, semakin baik rekomendasinya.</p>
+          <div class="formula-box">CCᵢ = D⁻ᵢ / (D⁺ᵢ + D⁻ᵢ)</div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -466,8 +467,8 @@ CC ∈ [0, 1] — Semakin besar → semakin mendekati solusi ideal positif</div>
                   <th>Alternatif (EV)</th>
                   <th>D⁺ <?= tip('D+') ?></th>
                   <th>D⁻ <?= tip('D-') ?></th>
-                  <th>CC = D⁻/(D⁺+D⁻) <?= tip('CC') ?></th>
-                  <th>Preferensi</th>
+                  <th>CCᵢ <?= tip('CC') ?></th>
+                  <th>Nilai CC (%)</th>
                 </tr>
               </thead>
               <tbody>
@@ -500,11 +501,11 @@ CC ∈ [0, 1] — Semakin besar → semakin mendekati solusi ideal positif</div>
       <div class="calc-step">
         <div class="calc-step-head">
           <div class="calc-step-num">7</div>
-          <div class="calc-step-title">Perangkingan Alternatif (Descending CC)</div>
+          <div class="calc-step-title">Perangkingan Alternatif</div>
         </div>
         <div class="calc-step-body">
-          <div class="formula-box">Urutkan CC_i secara menurun (descending)
-Alternatif dengan CC terbesar = rekomendasi terbaik</div>
+          <p class="calc-note">Kendaraan diurutkan berdasarkan nilai CC dari yang terbesar ke yang terkecil. Kendaraan dengan CC tertinggi menjadi rekomendasi terbaik.</p>
+          <div class="formula-box">Urutan: CC terbesar → CC terkecil</div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -513,9 +514,9 @@ Alternatif dengan CC terbesar = rekomendasi terbaik</div>
                   <th>Brand</th>
                   <th>Model</th>
                   <?php foreach ($kriteria as $k): ?><th><?= clean($k['kode']) ?></th><?php endforeach; ?>
-                  <th>D⁺</th>
-                  <th>D⁻</th>
-                  <th>CC</th>
+                  <th>D⁺ <?= tip('D+') ?></th>
+                  <th>D⁻ <?= tip('D-') ?></th>
+                  <th>CC <?= tip('CC') ?></th>
                 </tr>
               </thead>
               <tbody>
@@ -552,7 +553,7 @@ Alternatif dengan CC terbesar = rekomendasi terbaik</div>
         <strong>Ringkasan Perhitungan TOPSIS</strong><br>
         Alternatif: <?= count($kendaraan) ?> EV |
         Kriteria: <?= $n ?> |
-        Metode Normalisasi: Vector Normalization |
+        Metode Normalisasi: Vector Normalization (panjang vektor) |
         Solusi Ideal: Berdasarkan tipe kriteria (benefit/cost)
       </div>
       <div class="table-wrap">
